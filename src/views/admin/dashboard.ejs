@@ -1,85 +1,1333 @@
-<%- include('../partials/head', { description: 'Panel de administración de AeroGestión: usuarios, flota, bases y vuelos.' }) %>
+<%- include('../partials/head', { description: 'Sistema de Gestión de Operaciones Aéreas — Administración integral de las 9 tablas operativas en AeroGestión.' }) %>
 <%
   const statusClass = { ACTIVO: 'status-ok', INACTIVO: 'status-warn', BLOQUEADO: 'status-bad' };
-  const cards = [
-    { icon: 'bi-people-fill', tone: '', value: stats.usuarios, label: 'Usuarios registrados' },
-    { icon: 'bi-airplane-engines-fill', tone: 'emerald', value: `${stats.aviones_operativos}/${stats.aviones}`, label: 'Aeronaves operativas' },
-    { icon: 'bi-calendar2-week-fill', tone: 'amber', value: stats.vuelos_programados, label: 'Vuelos programados' },
-    { icon: 'bi-buildings-fill', tone: 'rose', value: stats.bases, label: 'Bases de operación' },
-  ];
+  const roleClass = { ADMINISTRADOR: 'role-admin', PILOTO: 'role-piloto', TRIPULANTE: 'role-badge' };
+  const safeRoles = typeof roles !== 'undefined' ? roles : [];
+  const safeBases = typeof bases !== 'undefined' ? bases : [];
+  const pilotosActivos = typeof stats.pilotos_activos !== 'undefined' ? stats.pilotos_activos : 0;
 %>
 <body>
   <div class="app-shell">
-    <%- include('../partials/navbar') %>
+    <!-- ==================== BARRA DE NAVEGACIÓN SUPERIOR CORPORATIVA ==================== -->
+    <%- include('../partials/navbar', { showHeaderSearch: true, activePage: 'dashboard' }) %>
 
-    <main class="container pb-5">
-      <header class="page-header">
-        <span class="card-eyebrow"><span class="dot"></span> Centro de mando · Administración</span>
-        <h1>Hola, <%= currentUser.nombres %> 👋</h1>
-        <p class="text-soft mb-0">Este es el estado general de la operación en este momento.</p>
-      </header>
+    <!-- ==================== NAVEGACIÓN SPA POR PESTAÑAS (9 TABLAS) ==================== -->
+    <div class="subnav-corporate no-print">
+      <div class="container d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <div class="spa-tabs" role="tablist" aria-label="Módulos de Administración">
+          <button type="button" class="subnav-link active" data-spa-tab="usuarios" role="tab" aria-selected="true">
+            <i class="bi bi-people-fill"></i>
+            <span>Usuarios</span>
+            <span class="tab-count" id="tab-count-usuarios"><%= stats.usuarios %></span>
+          </button>
 
-      <section class="row g-4 mb-4 stagger" aria-label="Indicadores">
-        <% cards.forEach(c => { %>
-          <div class="col-sm-6 col-xl-3">
-            <article class="panel stat-card">
-              <div class="stat-icon <%= c.tone %>"><i class="bi <%= c.icon %>"></i></div>
-              <div class="stat-value"><%= c.value %></div>
-              <div class="stat-label"><%= c.label %></div>
-            </article>
-          </div>
-        <% }) %>
-      </section>
+          <button type="button" class="subnav-link" data-spa-tab="personas" role="tab" aria-selected="false">
+            <i class="bi bi-person-vcard-fill"></i>
+            <span>Personas</span>
+            <span class="tab-count" id="tab-count-personas"><%= stats.personas || 0 %></span>
+          </button>
 
-      <section class="panel" aria-labelledby="recent-users-title">
-        <div class="d-flex align-items-center justify-content-between mb-3">
-          <div>
-            <h2 id="recent-users-title" class="h5 mb-1">Usuarios recientes</h2>
-            <p class="text-muted-aero small mb-0">Últimas cuentas creadas en la plataforma.</p>
-          </div>
-          <span class="role-badge"><i class="bi bi-shield-check me-1"></i>Solo administradores</span>
+          <button type="button" class="subnav-link" data-spa-tab="roles" role="tab" aria-selected="false">
+            <i class="bi bi-shield-lock-fill"></i>
+            <span>Roles</span>
+            <span class="tab-count" id="tab-count-roles"><%= stats.roles || safeRoles.length %></span>
+          </button>
+
+          <button type="button" class="subnav-link" data-spa-tab="bases" role="tab" aria-selected="false">
+            <i class="bi bi-buildings-fill"></i>
+            <span>Bases</span>
+            <span class="tab-count" id="tab-count-bases"><%= stats.bases || safeBases.length %></span>
+          </button>
+
+          <button type="button" class="subnav-link" data-spa-tab="aviones" role="tab" aria-selected="false">
+            <i class="bi bi-airplane-fill"></i>
+            <span>Aeronaves</span>
+            <span class="tab-count" id="tab-count-aviones"><%= stats.aviones %></span>
+          </button>
+
+          <button type="button" class="subnav-link" data-spa-tab="personal" role="tab" aria-selected="false">
+            <i class="bi bi-person-badge-fill"></i>
+            <span>Pilotos y Tripulantes</span>
+            <span class="tab-count" id="tab-count-personal"><%= (stats.pilotos_total || 0) + (stats.tripulantes_total || 0) %></span>
+          </button>
+
+          <button type="button" class="subnav-link" data-spa-tab="vuelos" role="tab" aria-selected="false">
+            <i class="bi bi-calendar2-week-fill"></i>
+            <span>Vuelos y Tripulación</span>
+            <span class="tab-count" id="tab-count-vuelos"><%= stats.vuelos || 0 %></span>
+          </button>
         </div>
 
-        <% if (usuarios.length) { %>
+        <a href="/admin/reportes" class="btn btn-ghost btn-sm">
+          <i class="bi bi-file-earmark-bar-graph text-sky"></i>
+          <span>Reportes e Informes</span>
+        </a>
+      </div>
+    </div>
+
+    <main class="container py-4 flex-grow-1">
+      <!-- ==================== TARJETAS DE MÉTRICAS CORPORATIVAS ==================== -->
+      <section class="row g-3 mb-4" aria-label="Indicadores principales">
+        <div class="col-sm-6 col-lg-3">
+          <article class="stat-card">
+            <div>
+              <div class="stat-label">Total Usuarios</div>
+              <div class="stat-value" id="stat-total-usuarios"><%= stats.usuarios %></div>
+              <small class="text-muted-aero">Cuentas en plataforma</small>
+            </div>
+            <div class="stat-icon">
+              <i class="bi bi-people-fill"></i>
+            </div>
+          </article>
+        </div>
+
+        <div class="col-sm-6 col-lg-3">
+          <article class="stat-card">
+            <div>
+              <div class="stat-label">Pilotos Activos</div>
+              <div class="stat-value" id="stat-pilotos-activos"><%= pilotosActivos %></div>
+              <small class="text-muted-aero">Tripulación de mando</small>
+            </div>
+            <div class="stat-icon emerald">
+              <i class="bi bi-person-badge-fill"></i>
+            </div>
+          </article>
+        </div>
+
+        <div class="col-sm-6 col-lg-3">
+          <article class="stat-card">
+            <div>
+              <div class="stat-label">Flota Operativa</div>
+              <div class="stat-value" id="stat-aeronaves-servicio"><%= stats.aviones_operativos %>/<%= stats.aviones %></div>
+              <small class="text-muted-aero">Aeronaves en servicio</small>
+            </div>
+            <div class="stat-icon amber">
+              <i class="bi bi-airplane-fill"></i>
+            </div>
+          </article>
+        </div>
+
+        <div class="col-sm-6 col-lg-3">
+          <article class="stat-card">
+            <div>
+              <div class="stat-label">Vuelos Programados</div>
+              <div class="stat-value" id="stat-vuelos-programados"><%= stats.vuelos_programados || 0 %></div>
+              <small class="text-muted-aero">Total histórico: <span id="stat-vuelos-total"><%= stats.vuelos || 0 %></span></small>
+            </div>
+            <div class="stat-icon navy">
+              <i class="bi bi-calendar2-check-fill"></i>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- ==========================================================================
+           SECCIÓN SPA 1: GESTIÓN DE USUARIOS (usuarios + personas)
+           ========================================================================== -->
+      <div id="spa-section-usuarios" role="tabpanel">
+        <header class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+          <div>
+            <span class="card-eyebrow">Administración de Accesos</span>
+            <h1 class="h4 fw-bold mt-2 mb-1">Gestión de Usuarios y Credenciales</h1>
+            <p class="text-soft mb-0 small">Administre las cuentas de usuario, datos civiles, perfiles operativos y estado de acceso.</p>
+          </div>
+          <div>
+            <button type="button" class="btn btn-aero" id="btn-open-create">
+              <i class="bi bi-person-plus-fill"></i>
+              <span>Nuevo Usuario</span>
+            </button>
+          </div>
+        </header>
+
+        <section class="panel" aria-labelledby="users-panel-title">
+          <div class="table-toolbar">
+            <div>
+              <div class="d-flex align-items-center gap-2">
+                <h2 id="users-panel-title" class="h5 mb-0 fw-bold">Directorio de Usuarios</h2>
+                <span class="role-badge" id="visible-count"><%= usuarios.length %> registros</span>
+              </div>
+              <p class="text-muted-aero small mb-0 mt-1">La baja o suspensión de cuentas se realiza únicamente mediante cambio de estado.</p>
+            </div>
+
+            <div class="table-filters">
+              <div class="search-input-group">
+                <i class="bi bi-search"></i>
+                <input type="search" id="search-users" class="form-control" placeholder="Buscar por nombre, cédula o correo..." aria-label="Filtrar usuarios">
+              </div>
+
+              <select id="filter-role" class="form-select filter-select" aria-label="Filtrar por rol">
+                <option value="">Todos los roles</option>
+                <% safeRoles.forEach(r => { %>
+                  <option value="<%= r.nombre %>"><%= r.nombre %></option>
+                <% }) %>
+              </select>
+
+              <select id="filter-status" class="form-select filter-select" aria-label="Filtrar por estado">
+                <option value="">Todos los estados</option>
+                <option value="ACTIVO">ACTIVO</option>
+                <option value="INACTIVO">INACTIVO</option>
+                <option value="BLOQUEADO">BLOQUEADO</option>
+              </select>
+            </div>
+          </div>
+
           <div class="table-responsive">
-            <table class="table table-aero table-hover">
+            <table class="table table-aero table-hover align-middle" id="users-table">
               <thead>
                 <tr>
-                  <th>Usuario</th>
+                  <th>Cédula</th>
+                  <th>Nombre y Correo</th>
+                  <th>Teléfono y Dirección</th>
                   <th>Rol</th>
                   <th>Base</th>
                   <th>Estado</th>
-                  <th class="text-end">Creado</th>
+                  <th class="text-end">Acciones</th>
                 </tr>
               </thead>
-              <tbody>
-                <% usuarios.forEach(u => { %>
-                  <tr>
-                    <td>
-                      <div class="d-flex align-items-center gap-3">
-                        <div class="avatar" style="width:2.2rem;height:2.2rem;font-size:.85rem"><%= u.nombres.charAt(0) %></div>
-                        <div class="lh-sm">
-                          <div class="fw-semibold"><%= u.nombres %> <%= u.apellidos %></div>
-                          <small class="text-muted-aero"><%= u.email %></small>
+              <tbody id="users-tbody">
+                <% if (usuarios.length) { %>
+                  <% usuarios.forEach(u => { %>
+                    <tr data-user-id="<%= u.id_usuario %>"
+                        data-role="<%= u.rol %>"
+                        data-status="<%= u.estado %>"
+                        data-user="<%= JSON.stringify(u) %>">
+                      <td>
+                        <div class="fw-semibold"><%= u.cedula_identidad || '—' %></div>
+                        <small class="text-muted-aero">ID #<%= u.id_usuario %></small>
+                      </td>
+                      <td>
+                        <div class="d-flex align-items-center gap-3">
+                          <div class="avatar avatar-subtle"><%= u.nombres.charAt(0).toUpperCase() %></div>
+                          <div>
+                            <div class="fw-semibold"><%= u.nombres %> <%= u.apellidos %></div>
+                            <small class="text-muted-aero"><%= u.email %></small>
+                          </div>
                         </div>
-                      </div>
-                    </td>
-                    <td><span class="role-badge"><%= u.rol %></span></td>
-                    <td class="font-display fw-semibold"><%= u.codigo_iata %></td>
-                    <td><span class="status <%= statusClass[u.estado] || 'status-info' %>"><%= u.estado %></span></td>
-                    <td class="text-end text-soft"><%= u.creado %></td>
-                  </tr>
-                <% }) %>
+                      </td>
+                      <td>
+                        <div><%= u.telefono || '—' %></div>
+                        <small class="text-muted-aero text-truncate d-inline-block" style="max-width: 180px;" title="<%= u.direccion || '' %>"><%= u.direccion || '' %></small>
+                      </td>
+                      <td>
+                        <span class="role-badge <%= roleClass[u.rol] || '' %>"><%= u.rol %></span>
+                      </td>
+                      <td>
+                        <span class="base-badge" title="<%= u.nombre_ciudad || '' %>">
+                          <i class="bi bi-geo-alt"></i><%= u.codigo_iata %> <%= u.nombre_ciudad ? `· ${u.nombre_ciudad}` : '' %>
+                        </span>
+                      </td>
+                      <td>
+                        <span class="status <%= statusClass[u.estado] || 'status-info' %> user-status-badge"><%= u.estado %></span>
+                      </td>
+                      <td class="text-end">
+                        <div class="d-inline-flex align-items-center gap-2">
+                          <button type="button" class="btn-table-action btn-edit-user" title="Editar datos del usuario">
+                            <i class="bi bi-pencil"></i>
+                            <span>Editar</span>
+                          </button>
+                          <button type="button"
+                                  class="btn-table-action <%= u.estado === 'ACTIVO' ? 'btn-warn-soft' : 'btn-activate' %> btn-toggle-status"
+                                  title="Cambiar estado de la cuenta">
+                            <i class="bi <%= u.estado === 'ACTIVO' ? 'bi-slash-circle' : 'bi-person-check' %>"></i>
+                            <span class="toggle-label"><%= u.estado === 'ACTIVO' ? 'Estado' : 'Activar' %></span>
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  <% }) %>
+                <% } %>
               </tbody>
             </table>
           </div>
-        <% } else { %>
-          <div class="empty-state"><i class="bi bi-people"></i>Aún no hay usuarios registrados.</div>
-        <% } %>
-      </section>
+
+          <div id="empty-users-state" class="empty-state <%= usuarios.length ? 'd-none' : '' %>">
+            <i class="bi bi-people"></i>
+            No se encontraron usuarios que coincidan con la búsqueda seleccionada.
+          </div>
+        </section>
+      </div>
+
+      <!-- ==========================================================================
+           SECCIÓN SPA 2: REGISTRO CIVIL DE PERSONAS (personas)
+           ========================================================================== -->
+      <div id="spa-section-personas" class="d-none" role="tabpanel">
+        <header class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+          <div>
+            <span class="card-eyebrow">Registro Maestro</span>
+            <h2 class="h4 fw-bold mt-2 mb-1">Gestión de Personas</h2>
+            <p class="text-soft mb-0 small">Registro independiente de datos personales, documento de identidad y base de regreso.</p>
+          </div>
+          <div>
+            <button type="button" class="btn btn-aero" id="btn-open-create-persona">
+              <i class="bi bi-person-plus"></i>
+              <span>Nueva Persona</span>
+            </button>
+          </div>
+        </header>
+
+        <section class="panel" aria-labelledby="personas-panel-title">
+          <div class="table-toolbar">
+            <div>
+              <div class="d-flex align-items-center gap-2">
+                <h3 id="personas-panel-title" class="h5 mb-0 fw-bold">Directorio de Personas</h3>
+                <span class="role-badge" id="visible-personas-count">0 personas</span>
+              </div>
+              <p class="text-muted-aero small mb-0 mt-1">Base de personas vinculables a usuarios, pilotos o tripulantes.</p>
+            </div>
+            <div class="table-filters">
+              <div class="search-input-group">
+                <i class="bi bi-search"></i>
+                <input type="search" id="search-personas" class="form-control" placeholder="Buscar por cédula, nombre, teléfono o base..." aria-label="Buscar personas">
+              </div>
+            </div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="table table-aero table-hover align-middle" id="personas-table">
+              <thead>
+                <tr>
+                  <th>Cédula</th>
+                  <th>Nombres y Apellidos</th>
+                  <th>Contacto</th>
+                  <th>Base Regreso</th>
+                  <th>Perfiles Vinculados</th>
+                  <th class="text-end">Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="personas-tbody"></tbody>
+            </table>
+          </div>
+
+          <div id="empty-personas-state" class="empty-state d-none">
+            <i class="bi bi-person-vcard"></i>
+            No se encontraron personas con el criterio ingresado.
+          </div>
+        </section>
+      </div>
+
+      <!-- ==========================================================================
+           SECCIÓN SPA 3: ROLES DEL SISTEMA (roles)
+           ========================================================================== -->
+      <div id="spa-section-roles" class="d-none" role="tabpanel">
+        <header class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+          <div>
+            <span class="card-eyebrow">Seguridad y Permisos</span>
+            <h2 class="h4 fw-bold mt-2 mb-1">Gestión de Roles</h2>
+            <p class="text-soft mb-0 small">Definición de perfiles institucionales y responsabilidades dentro de la plataforma.</p>
+          </div>
+          <div>
+            <button type="button" class="btn btn-aero" id="btn-open-create-role">
+              <i class="bi bi-plus-circle-fill"></i>
+              <span>Nuevo Rol</span>
+            </button>
+          </div>
+        </header>
+
+        <section class="panel" aria-labelledby="roles-panel-title">
+          <div class="table-toolbar">
+            <div>
+              <div class="d-flex align-items-center gap-2">
+                <h3 id="roles-panel-title" class="h5 mb-0 fw-bold">Catálogo de Roles</h3>
+                <span class="role-badge" id="visible-roles-count">0 roles</span>
+              </div>
+            </div>
+            <div class="table-filters">
+              <div class="search-input-group">
+                <i class="bi bi-search"></i>
+                <input type="search" id="search-roles" class="form-control" placeholder="Buscar por nombre o descripción..." aria-label="Buscar roles">
+              </div>
+            </div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="table table-aero table-hover align-middle" id="roles-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Nombre del Rol</th>
+                  <th>Descripción</th>
+                  <th>Usuarios Asignados</th>
+                  <th class="text-end">Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="roles-tbody"></tbody>
+            </table>
+          </div>
+
+          <div id="empty-roles-state" class="empty-state d-none">
+            <i class="bi bi-shield-lock"></i>
+            No se encontraron roles registrados.
+          </div>
+        </section>
+      </div>
+
+      <!-- ==========================================================================
+           SECCIÓN SPA 4: BASES OPERATIVAS (bases — SIN ELIMINAR)
+           ========================================================================== -->
+      <div id="spa-section-bases" class="d-none" role="tabpanel">
+        <header class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+          <div>
+            <span class="card-eyebrow">Infraestructura Aeroportuaria</span>
+            <h2 class="h4 fw-bold mt-2 mb-1">Bases Operativas</h2>
+            <p class="text-soft mb-0 small">Administración de aeropuertos base, códigos IATA y recursos vinculados.</p>
+          </div>
+          <div>
+            <button type="button" class="btn btn-aero" id="btn-open-create-base">
+              <i class="bi bi-plus-circle-fill"></i>
+              <span>Nueva Base</span>
+            </button>
+          </div>
+        </header>
+
+        <section class="panel" aria-labelledby="bases-panel-title">
+          <div class="table-toolbar">
+            <div>
+              <div class="d-flex align-items-center gap-2">
+                <h3 id="bases-panel-title" class="h5 mb-0 fw-bold">Directorio de Bases</h3>
+                <span class="role-badge" id="visible-bases-count">0 bases</span>
+              </div>
+              <p class="text-muted-aero small mb-0 mt-1">Terminales aéreas registradas para salida, llegada y mantenimiento.</p>
+            </div>
+
+            <div class="table-filters">
+              <div class="search-input-group">
+                <i class="bi bi-search"></i>
+                <input type="search" id="search-bases" class="form-control" placeholder="Buscar por código IATA, ciudad o aeropuerto..." aria-label="Buscar bases">
+              </div>
+            </div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="table table-aero table-hover align-middle" id="bases-table">
+              <thead>
+                <tr>
+                  <th>Código IATA</th>
+                  <th>Ciudad</th>
+                  <th>Nombre del Aeropuerto</th>
+                  <th>Recursos Asociados</th>
+                  <th class="text-end">Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="bases-tbody"></tbody>
+            </table>
+          </div>
+
+          <div id="empty-bases-state" class="empty-state d-none">
+            <i class="bi bi-buildings"></i>
+            No se encontraron bases operativas registradas.
+          </div>
+        </section>
+      </div>
+
+      <!-- ==========================================================================
+           SECCIÓN SPA 5: FLOTA DE AERONAVES (aviones — 3 ESTADOS, SIN ELIMINAR)
+           ========================================================================== -->
+      <div id="spa-section-aviones" class="d-none" role="tabpanel">
+        <header class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+          <div>
+            <span class="card-eyebrow">Gestión de Flota</span>
+            <h2 class="h4 fw-bold mt-2 mb-1">Flota de Aeronaves</h2>
+            <p class="text-soft mb-0 small">Control de matrículas, modelos, capacidad de pasajeros, base asignada y estado operativo.</p>
+          </div>
+          <div>
+            <button type="button" class="btn btn-aero" id="btn-open-create-avion">
+              <i class="bi bi-plus-circle-fill"></i>
+              <span>Nueva Aeronave</span>
+            </button>
+          </div>
+        </header>
+
+        <section class="panel" aria-labelledby="aviones-panel-title">
+          <div class="table-toolbar">
+            <div>
+              <div class="d-flex align-items-center gap-2">
+                <h3 id="aviones-panel-title" class="h5 mb-0 fw-bold">Registro de Aeronaves</h3>
+                <span class="role-badge" id="visible-aviones-count">0 aeronaves</span>
+              </div>
+              <p class="text-muted-aero small mb-0 mt-1">Unidades comerciales en servicio, mantenimiento o fuera de servicio.</p>
+            </div>
+
+            <div class="table-filters">
+              <div class="search-input-group">
+                <i class="bi bi-search"></i>
+                <input type="search" id="search-aviones" class="form-control" placeholder="Buscar por matrícula, modelo o base..." aria-label="Buscar aeronaves">
+              </div>
+
+              <select id="filter-avion-status" class="form-select filter-select" aria-label="Filtrar estado de aeronave">
+                <option value="">Todos los estados</option>
+                <option value="OPERATIVO">OPERATIVO</option>
+                <option value="EN_MANTENIMIENTO">EN MANTENIMIENTO</option>
+                <option value="FUERA_SERVICIO">FUERA DE SERVICIO</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="table table-aero table-hover align-middle" id="aviones-table">
+              <thead>
+                <tr>
+                  <th>Matrícula</th>
+                  <th>Modelo</th>
+                  <th>Capacidad</th>
+                  <th>Base Asignada</th>
+                  <th>Estado</th>
+                  <th class="text-end">Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="aviones-tbody"></tbody>
+            </table>
+          </div>
+
+          <div id="empty-aviones-state" class="empty-state d-none">
+            <i class="bi bi-airplane"></i>
+            No se encontraron aeronaves con los filtros seleccionados.
+          </div>
+        </section>
+      </div>
+
+      <!-- ==========================================================================
+           SECCIÓN SPA 6: PILOTOS Y TRIPULANTES (pilotos + tripulantes)
+           ========================================================================== -->
+      <div id="spa-section-personal" class="d-none" role="tabpanel">
+        <header class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+          <div>
+            <span class="card-eyebrow">Especialización Operativa</span>
+            <h2 class="h4 fw-bold mt-2 mb-1">Pilotos y Tripulantes de Cabina</h2>
+            <p class="text-soft mb-0 small">Gestione licencias aeronáuticas, horas acumuladas, rangos y certificados médicos vinculados a personas.</p>
+          </div>
+          <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-aero" id="btn-open-create-piloto">
+              <i class="bi bi-person-badge-fill"></i>
+              <span>Registrar Piloto</span>
+            </button>
+            <button type="button" class="btn btn-ghost" id="btn-open-create-tripulante">
+              <i class="bi bi-person-check-fill text-sky"></i>
+              <span>Registrar Tripulante</span>
+            </button>
+          </div>
+        </header>
+
+        <div class="row g-4">
+          <!-- Tabla de Pilotos -->
+          <div class="col-12">
+            <section class="panel" aria-labelledby="pilotos-panel-title">
+              <div class="table-toolbar">
+                <div>
+                  <div class="d-flex align-items-center gap-2">
+                    <h3 id="pilotos-panel-title" class="h5 mb-0 fw-bold">Cuerpo de Pilotos</h3>
+                    <span class="role-badge" id="visible-pilotos-count">0 pilotos</span>
+                  </div>
+                  <p class="text-muted-aero small mb-0 mt-1">Registro oficial de licencias y horas de vuelo acreditadas.</p>
+                </div>
+                <div class="table-filters">
+                  <div class="search-input-group">
+                    <i class="bi bi-search"></i>
+                    <input type="search" id="search-pilotos" class="form-control" placeholder="Buscar piloto por nombre, cédula o licencia..." aria-label="Buscar pilotos">
+                  </div>
+                </div>
+              </div>
+
+              <div class="table-responsive">
+                <table class="table table-aero table-hover align-middle" id="pilotos-table">
+                  <thead>
+                    <tr>
+                      <th>Piloto</th>
+                      <th>Cédula</th>
+                      <th>Número de Licencia</th>
+                      <th>Horas de Vuelo</th>
+                      <th>Base Regreso</th>
+                      <th>Vuelos</th>
+                      <th class="text-end">Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody id="pilotos-tbody"></tbody>
+                </table>
+              </div>
+
+              <div id="empty-pilotos-state" class="empty-state d-none">
+                <i class="bi bi-person-badge"></i>
+                No se encontraron pilotos registrados.
+              </div>
+            </section>
+          </div>
+
+          <!-- Tabla de Tripulantes -->
+          <div class="col-12">
+            <section class="panel" aria-labelledby="tripulantes-panel-title">
+              <div class="table-toolbar">
+                <div>
+                  <div class="d-flex align-items-center gap-2">
+                    <h3 id="tripulantes-panel-title" class="h5 mb-0 fw-bold">Tripulación de Cabina</h3>
+                    <span class="role-badge" id="visible-tripulantes-count">0 tripulantes</span>
+                  </div>
+                  <p class="text-muted-aero small mb-0 mt-1">Personal de cabina habilitado con rango y certificado médico vigente.</p>
+                </div>
+                <div class="table-filters">
+                  <div class="search-input-group">
+                    <i class="bi bi-search"></i>
+                    <input type="search" id="search-tripulantes" class="form-control" placeholder="Buscar por nombre, rango o certificado..." aria-label="Buscar tripulantes">
+                  </div>
+                </div>
+              </div>
+
+              <div class="table-responsive">
+                <table class="table table-aero table-hover align-middle" id="tripulantes-table">
+                  <thead>
+                    <tr>
+                      <th>Tripulante</th>
+                      <th>Cédula</th>
+                      <th>Rango</th>
+                      <th>Certificado Médico</th>
+                      <th>Base Regreso</th>
+                      <th>Asignaciones</th>
+                      <th class="text-end">Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tripulantes-tbody"></tbody>
+                </table>
+              </div>
+
+              <div id="empty-tripulantes-state" class="empty-state d-none">
+                <i class="bi bi-people"></i>
+                No se encontraron tripulantes registrados.
+              </div>
+            </section>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==========================================================================
+           SECCIÓN SPA 7: PROGRAMACIÓN DE VUELOS Y ASIGNACIÓN DE TRIPULACIÓN
+           ========================================================================== -->
+      <div id="spa-section-vuelos" class="d-none" role="tabpanel">
+        <header class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+          <div>
+            <span class="card-eyebrow">Operaciones Aéreas</span>
+            <h2 class="h4 fw-bold mt-2 mb-1">Programación de Vuelos y Asignación de Tripulación</h2>
+            <p class="text-soft mb-0 small">Programe vuelos, valide aeronaves operativas, asigne pilotos y gestione la tripulación por vuelo.</p>
+          </div>
+          <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-aero" id="btn-open-create-vuelo">
+              <i class="bi bi-plus-circle-fill"></i>
+              <span>Programar Vuelo</span>
+            </button>
+            <button type="button" class="btn btn-ghost" id="btn-open-create-asignacion">
+              <i class="bi bi-person-plus-fill text-sky"></i>
+              <span>Asignar Tripulante</span>
+            </button>
+          </div>
+        </header>
+
+        <div class="row g-4">
+          <!-- Tabla de Vuelos -->
+          <div class="col-12">
+            <section class="panel" aria-labelledby="vuelos-panel-title">
+              <div class="table-toolbar">
+                <div>
+                  <div class="d-flex align-items-center gap-2">
+                    <h3 id="vuelos-panel-title" class="h5 mb-0 fw-bold">Itinerario Maestro de Vuelos</h3>
+                    <span class="role-badge" id="visible-vuelos-count">0 vuelos</span>
+                  </div>
+                </div>
+                <div class="table-filters">
+                  <div class="search-input-group">
+                    <i class="bi bi-search"></i>
+                    <input type="search" id="search-vuelos" class="form-control" placeholder="Buscar por código, ruta, aeronave o piloto..." aria-label="Buscar vuelos">
+                  </div>
+                  <select id="filter-vuelo-status" class="form-select filter-select" aria-label="Filtrar por estado de vuelo">
+                    <option value="">Todos los estados</option>
+                    <option value="PROGRAMADO">PROGRAMADO</option>
+                    <option value="EN_VUELO">EN VUELO</option>
+                    <option value="COMPLETADO">COMPLETADO</option>
+                    <option value="CANCELADO">CANCELADO</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="table-responsive">
+                <table class="table table-aero table-hover align-middle" id="vuelos-table">
+                  <thead>
+                    <tr>
+                      <th>Código</th>
+                      <th>Ruta</th>
+                      <th>Salida / Llegada</th>
+                      <th>Aeronave</th>
+                      <th>Piloto y Cabina</th>
+                      <th>Estado</th>
+                      <th class="text-end">Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody id="vuelos-tbody"></tbody>
+                </table>
+              </div>
+
+              <div id="empty-vuelos-state" class="empty-state d-none">
+                <i class="bi bi-calendar2-x"></i>
+                No se encontraron vuelos que coincidan con el filtro aplicado.
+              </div>
+            </section>
+          </div>
+
+          <!-- Tabla de Asignación de Tripulación -->
+          <div class="col-12">
+            <section class="panel" aria-labelledby="asignaciones-panel-title">
+              <div class="table-toolbar">
+                <div>
+                  <div class="d-flex align-items-center gap-2">
+                    <h3 id="asignaciones-panel-title" class="h5 mb-0 fw-bold">Asignación de Tripulación por Vuelo</h3>
+                    <span class="role-badge" id="visible-asignaciones-count">0 asignaciones</span>
+                  </div>
+                  <p class="text-muted-aero small mb-0 mt-1">Permite asignar, actualizar el rol en vuelo o reasignar tripulantes sin eliminación física.</p>
+                </div>
+                <div class="table-filters">
+                  <div class="search-input-group">
+                    <i class="bi bi-search"></i>
+                    <input type="search" id="search-asignaciones" class="form-control" placeholder="Buscar por vuelo, tripulante o rol en vuelo..." aria-label="Buscar asignaciones">
+                  </div>
+                </div>
+              </div>
+
+              <div class="table-responsive">
+                <table class="table table-aero table-hover align-middle" id="asignaciones-table">
+                  <thead>
+                    <tr>
+                      <th>Vuelo y Ruta</th>
+                      <th>Fecha Salida</th>
+                      <th>Tripulante</th>
+                      <th>Rango / Certificado</th>
+                      <th>Rol en Vuelo</th>
+                      <th class="text-end">Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody id="asignaciones-tbody"></tbody>
+                </table>
+              </div>
+
+              <div id="empty-asignaciones-state" class="empty-state d-none">
+                <i class="bi bi-people"></i>
+                No hay asignaciones de tripulación registradas.
+              </div>
+            </section>
+          </div>
+        </div>
+      </div>
     </main>
   </div>
 
+  <!-- ==================== MODAL 1: CREAR / EDITAR USUARIO ==================== -->
+  <div class="modal fade modal-corporate" id="userModal" tabindex="-1" aria-labelledby="userModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <div>
+            <span class="card-eyebrow mb-1" id="modal-eyebrow">Gestión de Personal</span>
+            <h3 class="modal-title mt-1" id="userModalTitle">
+              <span id="modal-title-text">Registrar Nuevo Usuario</span>
+            </h3>
+          </div>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+
+        <form id="user-crud-form" action="/admin/usuarios" method="POST" novalidate>
+          <div class="modal-body">
+            <input type="hidden" id="modal_user_id" name="id_usuario" value="">
+
+            <div class="section-label"><i class="bi bi-person-vcard"></i> Información Personal</div>
+            <div class="row g-3 mb-4">
+              <div class="col-md-6 field">
+                <label for="modal_cedula" class="form-label">Cédula de Identidad</label>
+                <div class="input-aero">
+                  <i class="bi bi-credit-card-2-front lead"></i>
+                  <input type="text" inputmode="numeric" class="form-control" id="modal_cedula" name="cedula"
+                         placeholder="Ej. 1020304050" maxlength="20" required>
+                </div>
+              </div>
+
+              <div class="col-md-6 field">
+                <label for="modal_telefono" class="form-label">Teléfono de Contacto</label>
+                <div class="input-aero">
+                  <i class="bi bi-telephone lead"></i>
+                  <input type="tel" inputmode="numeric" class="form-control" id="modal_telefono" name="telefono"
+                         placeholder="Ej. 3001234567" maxlength="20" required>
+                </div>
+              </div>
+
+              <div class="col-md-6 field">
+                <label for="modal_nombres" class="form-label">Nombres</label>
+                <div class="input-aero">
+                  <i class="bi bi-person lead"></i>
+                  <input type="text" class="form-control" id="modal_nombres" name="nombres"
+                         placeholder="Ej. Carlos Andrés" maxlength="100" required>
+                </div>
+              </div>
+
+              <div class="col-md-6 field">
+                <label for="modal_apellidos" class="form-label">Apellidos</label>
+                <div class="input-aero">
+                  <i class="bi bi-person lead"></i>
+                  <input type="text" class="form-control" id="modal_apellidos" name="apellidos"
+                         placeholder="Ej. Restrepo Vélez" maxlength="100" required>
+                </div>
+              </div>
+
+              <div class="col-md-7 field">
+                <label for="modal_direccion" class="form-label">Dirección de Residencia</label>
+                <div class="input-aero">
+                  <i class="bi bi-geo-alt lead"></i>
+                  <input type="text" class="form-control" id="modal_direccion" name="direccion"
+                         placeholder="Ej. Calle 26 # 103-09" maxlength="200" required>
+                </div>
+              </div>
+
+              <div class="col-md-5 field">
+                <label for="modal_id_base" class="form-label">Base de Operaciones</label>
+                <div class="input-aero">
+                  <i class="bi bi-buildings lead"></i>
+                  <select class="form-select" id="modal_id_base" name="id_base" required>
+                    <option value="">Selecciona una base...</option>
+                    <% safeBases.forEach(b => { %>
+                      <option value="<%= b.id_base %>"><%= b.codigo_iata %> — <%= b.nombre_ciudad %></option>
+                    <% }) %>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div class="section-label"><i class="bi bi-shield-check"></i> Cuenta y Perfil en Plataforma</div>
+            <div class="row g-3">
+              <div class="col-md-6 field">
+                <label for="modal_email" class="form-label">Correo Electrónico</label>
+                <div class="input-aero">
+                  <i class="bi bi-envelope lead"></i>
+                  <input type="email" class="form-control" id="modal_email" name="email"
+                         placeholder="usuario@aerogestion.com" maxlength="150" required>
+                </div>
+              </div>
+
+              <div class="col-md-3 field">
+                <label for="modal_id_rol" class="form-label">Rol</label>
+                <div class="input-aero">
+                  <i class="bi bi-award lead"></i>
+                  <select class="form-select" id="modal_id_rol" name="id_rol" required>
+                    <option value="">Seleccionar...</option>
+                    <% safeRoles.forEach(r => { %>
+                      <option value="<%= r.id_rol %>"><%= r.nombre %></option>
+                    <% }) %>
+                  </select>
+                </div>
+              </div>
+
+              <div class="col-md-3 field">
+                <label for="modal_estado" class="form-label">Estado</label>
+                <div class="input-aero">
+                  <i class="bi bi-check2-circle lead"></i>
+                  <select class="form-select" id="modal_estado" name="estado" required>
+                    <option value="ACTIVO">ACTIVO</option>
+                    <option value="INACTIVO">INACTIVO</option>
+                    <option value="BLOQUEADO">BLOQUEADO</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="col-12 field">
+                <label for="modal_password" class="form-label" id="modal_password_label">Contraseña</label>
+                <div class="input-aero">
+                  <i class="bi bi-lock lead"></i>
+                  <input type="password" class="form-control pe-5" id="modal_password" name="password"
+                         placeholder="Mínimo 8 caracteres con letras y números" maxlength="72">
+                  <button type="button" class="toggle-password" data-toggle-password="#modal_password" aria-label="Mostrar contraseña">
+                    <i class="bi bi-eye"></i>
+                  </button>
+                </div>
+                <small class="text-muted-aero d-block mt-1" id="modal_password_hint">
+                  Debe incluir al menos 8 caracteres, combinando letras y números.
+                </small>
+              </div>
+            </div>
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Cancelar</button>
+            <button type="submit" class="btn btn-aero" id="btn-save-user">
+              <i class="bi bi-check2-circle"></i>
+              <span id="btn-save-text">Guardar Usuario</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 2: CREAR / EDITAR PERSONA ==================== -->
+  <div class="modal fade modal-corporate" id="personaModal" tabindex="-1" aria-labelledby="personaModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <div>
+            <span class="card-eyebrow mb-1" id="persona-modal-eyebrow">Registro Maestro</span>
+            <h3 class="modal-title mt-1" id="personaModalTitle">
+              <span id="persona-modal-title-text">Nueva Persona</span>
+            </h3>
+          </div>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <form id="persona-crud-form" novalidate>
+          <div class="modal-body">
+            <input type="hidden" id="persona_id" value="">
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label for="persona_cedula" class="form-label">Cédula de Identidad</label>
+                <input type="text" inputmode="numeric" class="form-control" id="persona_cedula" placeholder="Solo números" maxlength="20" required>
+              </div>
+              <div class="col-md-6">
+                <label for="persona_telefono" class="form-label">Teléfono</label>
+                <input type="tel" inputmode="numeric" class="form-control" id="persona_telefono" placeholder="Solo números" maxlength="20" required>
+              </div>
+              <div class="col-md-6">
+                <label for="persona_nombres" class="form-label">Nombres</label>
+                <input type="text" class="form-control" id="persona_nombres" placeholder="Nombres completos" maxlength="100" required>
+              </div>
+              <div class="col-md-6">
+                <label for="persona_apellidos" class="form-label">Apellidos</label>
+                <input type="text" class="form-control" id="persona_apellidos" placeholder="Apellidos completos" maxlength="100" required>
+              </div>
+              <div class="col-md-7">
+                <label for="persona_direccion" class="form-label">Dirección</label>
+                <input type="text" class="form-control" id="persona_direccion" placeholder="Dirección de residencia" maxlength="200" required>
+              </div>
+              <div class="col-md-5">
+                <label for="persona_id_base" class="form-label">Base de Regreso</label>
+                <select class="form-select" id="persona_id_base" required>
+                  <option value="">Selecciona una base...</option>
+                  <% safeBases.forEach(b => { %>
+                    <option value="<%= b.id_base %>"><%= b.codigo_iata %> — <%= b.nombre_ciudad %></option>
+                  <% }) %>
+                </select>
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Cancelar</button>
+            <button type="submit" class="btn btn-aero" id="btn-save-persona">
+              <i class="bi bi-check2-circle"></i>
+              <span id="btn-save-persona-text">Guardar Persona</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 3: CREAR / EDITAR ROL ==================== -->
+  <div class="modal fade modal-corporate" id="roleModal" tabindex="-1" aria-labelledby="roleModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <div>
+            <span class="card-eyebrow mb-1" id="role-modal-eyebrow">Seguridad y Roles</span>
+            <h3 class="modal-title mt-1" id="roleModalTitle">
+              <span id="role-modal-title-text">Nuevo Rol</span>
+            </h3>
+          </div>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <form id="role-crud-form" novalidate>
+          <div class="modal-body">
+            <input type="hidden" id="role_id" value="">
+            <div class="mb-3">
+              <label for="role_nombre" class="form-label">Nombre del Rol (Mayúsculas)</label>
+              <input type="text" class="form-control" id="role_nombre" placeholder="Ej. DESPACHADOR" maxlength="50" required>
+            </div>
+            <div>
+              <label for="role_descripcion" class="form-label">Descripción</label>
+              <textarea class="form-control" id="role_descripcion" rows="3" style="height: auto;" placeholder="Descripción de alcance y permisos del rol" maxlength="255"></textarea>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Cancelar</button>
+            <button type="submit" class="btn btn-aero" id="btn-save-role">
+              <i class="bi bi-check2-circle"></i>
+              <span id="btn-save-role-text">Guardar Rol</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 4: NUEVA / EDITAR BASE OPERATIVA ==================== -->
+  <div class="modal fade modal-corporate" id="baseModal" tabindex="-1" aria-labelledby="baseModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <div>
+            <span class="card-eyebrow mb-1" id="base-modal-eyebrow">Bases Operativas</span>
+            <h3 class="modal-title mt-1" id="baseModalTitle">
+              <span id="base-modal-title-text">Nueva Base Operativa</span>
+            </h3>
+          </div>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+
+        <form id="base-crud-form" novalidate>
+          <div class="modal-body">
+            <input type="hidden" id="base_id" name="id_base" value="">
+            <div class="row g-3">
+              <div class="col-md-4 field">
+                <label for="base_codigo_iata" class="form-label">Código IATA</label>
+                <div class="input-aero">
+                  <i class="bi bi-geo-alt lead"></i>
+                  <input type="text" class="form-control" id="base_codigo_iata" name="codigo_iata"
+                         placeholder="Ej. BOG" maxlength="3" required>
+                </div>
+              </div>
+
+              <div class="col-md-8 field">
+                <label for="base_nombre_ciudad" class="form-label">Ciudad</label>
+                <div class="input-aero">
+                  <i class="bi bi-pin-map lead"></i>
+                  <input type="text" class="form-control" id="base_nombre_ciudad" name="nombre_ciudad"
+                         placeholder="Ej. Bogotá" maxlength="100" required>
+                </div>
+              </div>
+
+              <div class="col-12 field">
+                <label for="base_nombre_aeropuerto" class="form-label">Nombre del Aeropuerto</label>
+                <div class="input-aero">
+                  <i class="bi bi-buildings lead"></i>
+                  <input type="text" class="form-control" id="base_nombre_aeropuerto" name="nombre_aeropuerto"
+                         placeholder="Ej. Aeropuerto Internacional El Dorado" maxlength="150" required>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Cancelar</button>
+            <button type="submit" class="btn btn-aero" id="btn-save-base">
+              <i class="bi bi-check2-circle"></i>
+              <span id="btn-save-base-text">Crear Base</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 5: NUEVA / EDITAR AERONAVE ==================== -->
+  <div class="modal fade modal-corporate" id="avionModal" tabindex="-1" aria-labelledby="avionModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <div>
+            <span class="card-eyebrow mb-1" id="avion-modal-eyebrow">Flota de Aeronaves</span>
+            <h3 class="modal-title mt-1" id="avionModalTitle">
+              <span id="avion-modal-title-text">Nueva Aeronave</span>
+            </h3>
+          </div>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+
+        <form id="avion-crud-form" novalidate>
+          <div class="modal-body">
+            <input type="hidden" id="avion_id" name="id_avion" value="">
+
+            <div class="row g-3">
+              <div class="col-md-6 field">
+                <label for="avion_matricula" class="form-label">Matrícula (Mayúsculas)</label>
+                <div class="input-aero">
+                  <i class="bi bi-upc-scan lead"></i>
+                  <input type="text" class="form-control" id="avion_matricula" name="matricula"
+                         placeholder="Ej. HK-5432" maxlength="20" required>
+                </div>
+              </div>
+
+              <div class="col-md-6 field">
+                <label for="avion_capacidad" class="form-label">Capacidad de Asientos</label>
+                <div class="input-aero">
+                  <i class="bi bi-people lead"></i>
+                  <input type="text" inputmode="numeric" class="form-control" id="avion_capacidad" name="capacidad_asientos"
+                         placeholder="Ej. 180" maxlength="4" required>
+                </div>
+              </div>
+
+              <div class="col-12 field">
+                <label for="avion_modelo" class="form-label">Modelo de la Aeronave</label>
+                <div class="input-aero">
+                  <i class="bi bi-airplane lead"></i>
+                  <input type="text" class="form-control" id="avion_modelo" name="modelo"
+                         placeholder="Ej. Airbus A320neo / Boeing 737-800" maxlength="50" required>
+                </div>
+              </div>
+
+              <div class="col-md-7 field">
+                <label for="avion_id_base" class="form-label">Base Asignada</label>
+                <div class="input-aero">
+                  <i class="bi bi-buildings lead"></i>
+                  <select class="form-select" id="avion_id_base" name="id_base_asignada" required>
+                    <option value="">Selecciona una base...</option>
+                    <% safeBases.forEach(b => { %>
+                      <option value="<%= b.id_base %>"><%= b.codigo_iata %> — <%= b.nombre_ciudad %></option>
+                    <% }) %>
+                  </select>
+                </div>
+              </div>
+
+              <div class="col-md-5 field">
+                <label for="avion_estado" class="form-label">Estado Operativo</label>
+                <div class="input-aero">
+                  <i class="bi bi-check2-circle lead"></i>
+                  <select class="form-select" id="avion_estado" name="estado" required>
+                    <option value="OPERATIVO">OPERATIVO</option>
+                    <option value="EN_MANTENIMIENTO">EN MANTENIMIENTO</option>
+                    <option value="FUERA_SERVICIO">FUERA DE SERVICIO</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Cancelar</button>
+            <button type="submit" class="btn btn-aero" id="btn-save-avion">
+              <i class="bi bi-check2-circle"></i>
+              <span id="btn-save-avion-text">Registrar Aeronave</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 6: REGISTRAR / EDITAR PILOTO ==================== -->
+  <div class="modal fade modal-corporate" id="pilotoModal" tabindex="-1" aria-labelledby="pilotoModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <div>
+            <span class="card-eyebrow mb-1" id="piloto-modal-eyebrow">Cuerpo de Pilotos</span>
+            <h3 class="modal-title mt-1" id="pilotoModalTitle">
+              <span id="piloto-modal-title-text">Registrar Piloto</span>
+            </h3>
+          </div>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <form id="piloto-crud-form" novalidate>
+          <div class="modal-body">
+            <input type="hidden" id="piloto_edit_id" value="">
+            <div class="mb-3" id="piloto-persona-group">
+              <label for="piloto_id_persona" class="form-label">Persona a Acreditar</label>
+              <select class="form-select" id="piloto_id_persona" required>
+                <option value="">Selecciona una persona...</option>
+              </select>
+            </div>
+            <div class="mb-3 d-none" id="piloto-persona-readonly">
+              <label class="form-label">Piloto</label>
+              <input type="text" class="form-control bg-light" id="piloto_nombre_display" readonly>
+            </div>
+            <div class="row g-3">
+              <div class="col-md-7">
+                <label for="piloto_licencia" class="form-label">Número de Licencia</label>
+                <input type="text" class="form-control" id="piloto_licencia" placeholder="Ej. ATPL-98234" maxlength="50" required>
+              </div>
+              <div class="col-md-5">
+                <label for="piloto_horas" class="form-label">Horas de Vuelo</label>
+                <input type="text" inputmode="numeric" class="form-control" id="piloto_horas" placeholder="0" maxlength="6" required>
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Cancelar</button>
+            <button type="submit" class="btn btn-aero" id="btn-save-piloto">
+              <i class="bi bi-check2-circle"></i>
+              <span id="btn-save-piloto-text">Guardar Piloto</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 7: REGISTRAR / EDITAR TRIPULANTE ==================== -->
+  <div class="modal fade modal-corporate" id="tripulanteModal" tabindex="-1" aria-labelledby="tripulanteModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <div>
+            <span class="card-eyebrow mb-1" id="tripulante-modal-eyebrow">Tripulación de Cabina</span>
+            <h3 class="modal-title mt-1" id="tripulanteModalTitle">
+              <span id="tripulante-modal-title-text">Registrar Tripulante</span>
+            </h3>
+          </div>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <form id="tripulante-crud-form" novalidate>
+          <div class="modal-body">
+            <input type="hidden" id="tripulante_edit_id" value="">
+            <div class="mb-3" id="tripulante-persona-group">
+              <label for="tripulante_id_persona" class="form-label">Persona a Vincular</label>
+              <select class="form-select" id="tripulante_id_persona" required>
+                <option value="">Selecciona una persona...</option>
+              </select>
+            </div>
+            <div class="mb-3 d-none" id="tripulante-persona-readonly">
+              <label class="form-label">Tripulante</label>
+              <input type="text" class="form-control bg-light" id="tripulante_nombre_display" readonly>
+            </div>
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label for="tripulante_rango" class="form-label">Rango</label>
+                <input type="text" class="form-control" id="tripulante_rango" placeholder="Ej. Jefe de Cabina / Sobrecargo" maxlength="50" required>
+              </div>
+              <div class="col-md-6">
+                <label for="tripulante_certificado" class="form-label">Certificado Médico</label>
+                <input type="text" class="form-control" id="tripulante_certificado" placeholder="Ej. CM-2026-001" maxlength="50" required>
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Cancelar</button>
+            <button type="submit" class="btn btn-aero" id="btn-save-tripulante">
+              <i class="bi bi-check2-circle"></i>
+              <span id="btn-save-tripulante-text">Guardar Tripulante</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 8: PROGRAMAR / EDITAR VUELO ==================== -->
+  <div class="modal fade modal-corporate" id="vueloModal" tabindex="-1" aria-labelledby="vueloModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <div>
+            <span class="card-eyebrow mb-1" id="vuelo-modal-eyebrow">Programación de Vuelos</span>
+            <h3 class="modal-title mt-1" id="vueloModalTitle">
+              <span id="vuelo-modal-title-text">Programar Nuevo Vuelo</span>
+            </h3>
+          </div>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <form id="vuelo-crud-form" novalidate>
+          <div class="modal-body">
+            <input type="hidden" id="vuelo_id" value="">
+            <div class="row g-3">
+              <div class="col-md-4">
+                <label for="vuelo_codigo" class="form-label">Código de Vuelo</label>
+                <input type="text" class="form-control" id="vuelo_codigo" placeholder="Ej. AG-104" maxlength="20" required>
+              </div>
+              <div class="col-md-4">
+                <label for="vuelo_origen" class="form-label">Base Origen</label>
+                <select class="form-select" id="vuelo_origen" required>
+                  <option value="">Selecciona origen...</option>
+                </select>
+              </div>
+              <div class="col-md-4">
+                <label for="vuelo_destino" class="form-label">Base Destino</label>
+                <select class="form-select" id="vuelo_destino" required>
+                  <option value="">Selecciona destino...</option>
+                </select>
+              </div>
+              <div class="col-md-3">
+                <label for="vuelo_fecha_salida" class="form-label">Fecha Salida</label>
+                <input type="date" class="form-control" id="vuelo_fecha_salida" required>
+              </div>
+              <div class="col-md-3">
+                <label for="vuelo_hora_salida" class="form-label">Hora Salida</label>
+                <input type="time" class="form-control" id="vuelo_hora_salida" required>
+              </div>
+              <div class="col-md-3">
+                <label for="vuelo_fecha_llegada" class="form-label">Fecha Llegada</label>
+                <input type="date" class="form-control" id="vuelo_fecha_llegada" required>
+              </div>
+              <div class="col-md-3">
+                <label for="vuelo_hora_llegada" class="form-label">Hora Llegada</label>
+                <input type="time" class="form-control" id="vuelo_hora_llegada" required>
+              </div>
+              <div class="col-md-4">
+                <label for="vuelo_avion" class="form-label">Aeronave Operativa</label>
+                <select class="form-select" id="vuelo_avion" required>
+                  <option value="">Selecciona aeronave...</option>
+                </select>
+              </div>
+              <div class="col-md-5">
+                <label for="vuelo_piloto" class="form-label">Piloto al Mando</label>
+                <select class="form-select" id="vuelo_piloto" required>
+                  <option value="">Selecciona piloto...</option>
+                </select>
+              </div>
+              <div class="col-md-3">
+                <label for="vuelo_estado" class="form-label">Estado</label>
+                <select class="form-select" id="vuelo_estado" required>
+                  <option value="PROGRAMADO">PROGRAMADO</option>
+                  <option value="EN_VUELO">EN VUELO</option>
+                  <option value="COMPLETADO">COMPLETADO</option>
+                  <option value="CANCELADO">CANCELADO</option>
+                </select>
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Cancelar</button>
+            <button type="submit" class="btn btn-aero" id="btn-save-vuelo">
+              <i class="bi bi-check2-circle"></i>
+              <span id="btn-save-vuelo-text">Programar Vuelo</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 9: ASIGNAR / REASIGNAR TRIPULANTE ==================== -->
+  <div class="modal fade modal-corporate" id="asignacionModal" tabindex="-1" aria-labelledby="asignacionModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <div>
+            <span class="card-eyebrow mb-1" id="asig-modal-eyebrow">Tripulación por Vuelo</span>
+            <h3 class="modal-title mt-1" id="asignacionModalTitle">
+              <span id="asig-modal-title-text">Asignar Tripulante a Vuelo</span>
+            </h3>
+          </div>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <form id="asignacion-crud-form" novalidate>
+          <div class="modal-body">
+            <input type="hidden" id="asig_orig_vuelo" value="">
+            <input type="hidden" id="asig_orig_tripulante" value="">
+            <div class="mb-3">
+              <label for="asig_id_vuelo" class="form-label">Vuelo</label>
+              <select class="form-select" id="asig_id_vuelo" required>
+                <option value="">Selecciona un vuelo...</option>
+              </select>
+            </div>
+            <div class="mb-3">
+              <label for="asig_id_tripulante" class="form-label">Tripulante</label>
+              <select class="form-select" id="asig_id_tripulante" required>
+                <option value="">Selecciona un tripulante...</option>
+              </select>
+            </div>
+            <div>
+              <label for="asig_rol_en_vuelo" class="form-label">Rol en Vuelo</label>
+              <input type="text" class="form-control" id="asig_rol_en_vuelo" placeholder="Ej. Jefe de Cabina, Sobrecargo, Auxiliar de Vuelo" maxlength="50" required>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Cancelar</button>
+            <button type="submit" class="btn btn-aero" id="btn-save-asignacion">
+              <i class="bi bi-check2-circle"></i>
+              <span id="btn-save-asig-text">Guardar Asignación</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
   <%- include('../partials/scripts') %>
+  <script src="/js/spa-modules.js"></script>
 </body>
 </html>

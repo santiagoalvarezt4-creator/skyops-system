@@ -90,7 +90,7 @@
       if (/[A-Za-z]/.test(v) && /\d/.test(v)) score++;
       if (/[A-Z]/.test(v) && /[a-z]/.test(v)) score++;
       if (/[^A-Za-z0-9]/.test(v) || v.length >= 12) score++;
-      const colors = ['transparent', 'hsl(350,89%,66%)', 'hsl(42,96%,62%)', 'hsl(190,90%,60%)', 'hsl(158,64%,52%)'];
+      const colors = ['transparent', '#dc2626', '#d97706', '#0284c7', '#16a34a'];
       bar.style.width = `${score * 25}%`;
       bar.style.background = colors[score];
     });

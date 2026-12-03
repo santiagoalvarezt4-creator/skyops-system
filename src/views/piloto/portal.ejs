@@ -1,124 +1,238 @@
-<%- include('../partials/head', { description: 'Portal del piloto en AeroGestión: perfil, licencia, horas de vuelo y vuelos asignados.' }) %>
+<%- include('../partials/head', { description: 'Portal operativo de Pilotos y Tripulantes en AeroGestión.' }) %>
 <%
   const estadoClass = { PROGRAMADO: 'status-info', EN_VUELO: 'status-warn', COMPLETADO: 'status-ok', CANCELADO: 'status-bad' };
   const proximos = vuelos.filter(v => v.estado === 'PROGRAMADO').length;
+  const completados = vuelos.filter(v => v.estado === 'COMPLETADO').length;
+  const enVuelo = vuelos.filter(v => v.estado === 'EN_VUELO').length;
 %>
 <body>
   <div class="app-shell">
     <%- include('../partials/navbar') %>
 
-    <main class="container pb-5">
-      <header class="page-header">
-        <span class="card-eyebrow"><span class="dot"></span> Cabina de mando · Piloto</span>
-        <h1>Capitán <%= currentUser.nombres %></h1>
-        <p class="text-soft mb-0">Revisa tu información de vuelo y la agenda asignada.</p>
+    <main class="container py-4 pb-5">
+      <header class="page-header pt-2 pb-4 no-print">
+        <span class="card-eyebrow">
+          <%= esTripulante ? 'Portal de Tripulación de Cabina' : 'Portal de Operaciones · Piloto' %>
+        </span>
+        <h1 class="mt-2">
+          Bienvenido a AeroGestión, <%= esPiloto ? 'Capitán' : '' %> <%= currentUser.nombres %>
+        </h1>
+        <p class="text-soft mb-0">
+          Consulta tu ficha técnica oficial, gestiona tus vuelos asignados y emite constancias de vuelo.
+        </p>
       </header>
 
-      <div class="row g-4">
+      <div class="row g-4 no-print">
+        <!-- ==================== FICHA TÉCNICA DEL USUARIO ==================== -->
         <div class="col-lg-4">
-          <article class="boarding-pass" aria-label="Credencial del piloto">
+          <article class="boarding-pass" aria-label="Ficha técnica operativa">
             <div class="d-flex justify-content-between align-items-start">
               <div class="kv">
-                <small>Piloto</small>
+                <small><%= esTripulante ? 'Tripulante de Cabina' : 'Piloto al Mando' %></small>
                 <span><%= perfil.nombres %> <%= perfil.apellidos %></span>
+                <div class="small text-muted-aero mt-1"><%= currentUser.email %></div>
               </div>
-              <i class="bi bi-airplane-fill fs-3 text-sky" style="transform: rotate(45deg); display:inline-block"></i>
+              <i class="bi bi-airplane-fill fs-3 text-sky"></i>
             </div>
 
             <div class="perforation"></div>
 
             <div class="row g-3">
+              <% if (esPiloto) { %>
+                <div class="col-6 kv">
+                  <small>Licencia Aeronáutica</small>
+                  <span><%= perfil.licencia_numero || 'Pendiente' %></span>
+                </div>
+                <div class="col-6 kv">
+                  <small>Horas de Vuelo</small>
+                  <span class="text-sky" id="portal-horas-card"><%= (perfil.horas_vuelo || 0).toLocaleString('es-CO') %> h</span>
+                </div>
+              <% } else { %>
+                <div class="col-6 kv">
+                  <small>Rango Operativo</small>
+                  <span><%= perfil.rango || 'Pendiente' %></span>
+                </div>
+                <div class="col-6 kv">
+                  <small>Certificado Médico</small>
+                  <span class="text-sky"><%= perfil.certificado_medico || 'Pendiente' %></span>
+                </div>
+              <% } %>
+
               <div class="col-6 kv">
-                <small>Licencia</small>
-                <span><%= perfil.licencia_numero || 'Pendiente' %></span>
-              </div>
-              <div class="col-6 kv">
-                <small>Cédula</small>
+                <small>Cédula de Identidad</small>
                 <span><%= perfil.cedula_identidad %></span>
-              </div>
-              <div class="col-6 kv">
-                <small>Base</small>
-                <span class="text-amber"><%= perfil.codigo_iata %></span>
               </div>
               <div class="col-6 kv">
                 <small>Teléfono</small>
                 <span><%= perfil.telefono %></span>
               </div>
               <div class="col-12 kv">
-                <small>Aeropuerto base</small>
-                <span class="fs-6"><%= perfil.nombre_aeropuerto %>, <%= perfil.nombre_ciudad %></span>
+                <small>Base de Regreso</small>
+                <span>
+                  <span class="base-badge"><i class="bi bi-geo-alt"></i><%= perfil.codigo_iata %></span>
+                  <span class="ms-1 small fw-normal"><%= perfil.nombre_aeropuerto %>, <%= perfil.nombre_ciudad %></span>
+                </span>
               </div>
             </div>
 
-            <% if (!perfil.licencia_numero) { %>
-              <p class="small text-soft mt-3 mb-0"><i class="bi bi-info-circle me-1"></i>Tu licencia aún no ha sido registrada por un administrador.</p>
+            <% if (esPiloto && !perfil.licencia_numero) { %>
+              <p class="small text-soft mt-3 mb-0"><i class="bi bi-info-circle me-1"></i>Tu licencia aún se encuentra pendiente de registro por administración.</p>
+            <% } %>
+            <% if (esTripulante && !perfil.rango) { %>
+              <p class="small text-soft mt-3 mb-0"><i class="bi bi-info-circle me-1"></i>Tu rango y certificado médico aún están pendientes de registro por administración.</p>
             <% } %>
           </article>
 
-          <div class="row g-4 mt-0 stagger">
-            <div class="col-6">
-              <article class="panel stat-card">
-                <div class="stat-icon amber"><i class="bi bi-clock-history"></i></div>
-                <div class="stat-value"><%= (perfil.horas_vuelo || 0).toLocaleString('es-CO') %></div>
-                <div class="stat-label">Horas de vuelo</div>
-              </article>
-            </div>
-            <div class="col-6">
-              <article class="panel stat-card">
-                <div class="stat-icon"><i class="bi bi-calendar-check"></i></div>
-                <div class="stat-value"><%= proximos %></div>
-                <div class="stat-label">Próximos vuelos</div>
+          <div class="row g-3 mt-1">
+            <% if (esPiloto) { %>
+              <div class="col-6">
+                <article class="stat-card">
+                  <div>
+                    <div class="stat-label">Horas Acumuladas</div>
+                    <div class="stat-value" id="portal-horas-stat"><%= (perfil.horas_vuelo || 0).toLocaleString('es-CO') %></div>
+                  </div>
+                  <div class="stat-icon amber"><i class="bi bi-clock-history"></i></div>
+                </article>
+              </div>
+              <div class="col-6">
+                <article class="stat-card">
+                  <div>
+                    <div class="stat-label">Completados</div>
+                    <div class="stat-value" id="portal-completados-stat"><%= completados %></div>
+                  </div>
+                  <div class="stat-icon emerald"><i class="bi bi-check-circle"></i></div>
+                </article>
+              </div>
+            <% } else { %>
+              <div class="col-6">
+                <article class="stat-card">
+                  <div>
+                    <div class="stat-label">Vuelos Asignados</div>
+                    <div class="stat-value"><%= vuelos.length %></div>
+                  </div>
+                  <div class="stat-icon"><i class="bi bi-calendar-check"></i></div>
+                </article>
+              </div>
+              <div class="col-6">
+                <article class="stat-card">
+                  <div>
+                    <div class="stat-label">Completados</div>
+                    <div class="stat-value"><%= completados %></div>
+                  </div>
+                  <div class="stat-icon emerald"><i class="bi bi-check-circle"></i></div>
+                </article>
+              </div>
+            <% } %>
+            <div class="col-12">
+              <article class="stat-card">
+                <div>
+                  <div class="stat-label">Operaciones Activas (Programados / En Vuelo)</div>
+                  <div class="stat-value" id="portal-activos-stat"><%= proximos %> / <%= enVuelo %></div>
+                </div>
+                <div class="stat-icon"><i class="bi bi-airplane-engines"></i></div>
               </article>
             </div>
           </div>
         </div>
 
+        <!-- ==================== GESTIÓN DE VUELOS ASIGNADOS ==================== -->
         <div class="col-lg-8">
           <section class="panel" aria-labelledby="flights-title">
-            <div class="mb-3">
-              <h2 id="flights-title" class="h5 mb-1">Vuelos asignados</h2>
-              <p class="text-muted-aero small mb-0">Itinerario completo de tus operaciones.</p>
+            <div class="table-toolbar">
+              <div>
+                <div class="d-flex align-items-center gap-2">
+                  <h2 id="flights-title" class="h5 mb-0 fw-bold">Itinerario de Vuelos Asignados</h2>
+                  <span class="role-badge" id="portal-visible-count"><%= vuelos.length %> vuelos</span>
+                </div>
+                <p class="text-muted-aero small mb-0 mt-1">
+                  <%= esPiloto ? 'Inicia o finaliza tus operaciones para acreditar horas de vuelo y genera tu constancia oficial.' : 'Consulta tus asignaciones de cabina y descarga la constancia oficial de cada vuelo.' %>
+                </p>
+              </div>
+
+              <div class="table-filters">
+                <div class="search-input-group" style="min-width: 200px;">
+                  <i class="bi bi-search"></i>
+                  <input type="search" id="portal-search-flights" class="form-control" placeholder="Buscar código, ruta o avión...">
+                </div>
+                <select id="portal-filter-status" class="form-select filter-select" style="min-width: 150px;">
+                  <option value="">Todos los estados</option>
+                  <option value="PROGRAMADO">PROGRAMADO</option>
+                  <option value="EN_VUELO">EN VUELO</option>
+                  <option value="COMPLETADO">COMPLETADO</option>
+                  <option value="CANCELADO">CANCELADO</option>
+                </select>
+              </div>
             </div>
 
             <% if (vuelos.length) { %>
               <div class="table-responsive">
-                <table class="table table-aero table-hover">
+                <table class="table table-aero table-hover align-middle" id="portal-flights-table">
                   <thead>
                     <tr>
                       <th>Vuelo</th>
                       <th>Ruta</th>
-                      <th>Salida</th>
+                      <th>Horario</th>
                       <th>Aeronave</th>
-                      <th class="text-end">Estado</th>
+                      <th>Estado</th>
+                      <th class="text-end">Operación / Constancia</th>
                     </tr>
                   </thead>
-                  <tbody>
+                  <tbody id="portal-flights-tbody">
                     <% vuelos.forEach(v => { %>
-                      <tr>
-                        <td class="font-display fw-bold text-sky"><%= v.codigo_vuelo %></td>
+                      <tr data-flight-id="<%= v.id_vuelo %>"
+                          data-status="<%= v.estado %>"
+                          data-flight="<%= JSON.stringify(v) %>">
+                        <td>
+                          <div class="fw-bold text-sky"><%= v.codigo_vuelo %></div>
+                          <small class="text-muted-aero"><%= v.rol_en_vuelo %></small>
+                        </td>
                         <td>
                           <span class="route-pill" title="<%= v.ciudad_origen %> → <%= v.ciudad_destino %>">
                             <%= v.origen %><span class="line"><i class="bi bi-airplane-fill"></i></span><%= v.destino %>
                           </span>
+                          <div class="small text-muted-aero"><%= v.ciudad_origen %> → <%= v.ciudad_destino %></div>
                         </td>
-                        <td class="lh-sm">
+                        <td>
                           <div class="fw-semibold"><%= v.fecha_salida %></div>
-                          <small class="text-muted-aero"><%= v.hora_salida %> – <%= v.hora_llegada %></small>
+                          <small class="text-muted-aero"><%= v.hora_salida %> – <%= v.hora_llegada %> (<%= v.duracion_horas %> h)</small>
                         </td>
-                        <td class="lh-sm">
+                        <td>
                           <div class="fw-semibold"><%= v.matricula %></div>
                           <small class="text-muted-aero"><%= v.modelo %></small>
                         </td>
-                        <td class="text-end"><span class="status <%= estadoClass[v.estado] || 'status-info' %>"><%= v.estado.replace('_', ' ') %></span></td>
+                        <td>
+                          <span class="status <%= estadoClass[v.estado] || 'status-info' %> flight-status-badge"><%= v.estado.replace('_', ' ') %></span>
+                        </td>
+                        <td class="text-end">
+                          <div class="d-inline-flex flex-wrap justify-content-end gap-1">
+                            <% if (esPiloto && v.estado === 'PROGRAMADO') { %>
+                              <button type="button" class="btn-table-action btn-warn-soft btn-start-flight" data-id="<%= v.id_vuelo %>" title="Iniciar Vuelo">
+                                <i class="bi bi-play-fill"></i><span>Iniciar Vuelo</span>
+                              </button>
+                            <% } %>
+                            <% if (esPiloto && (v.estado === 'PROGRAMADO' || v.estado === 'EN_VUELO')) { %>
+                              <button type="button" class="btn-table-action btn-activate btn-finish-flight" data-id="<%= v.id_vuelo %>" title="Finalizar y Reportar Vuelo">
+                                <i class="bi bi-check2-circle"></i><span>Finalizar y Reportar</span>
+                              </button>
+                            <% } %>
+                            <button type="button" class="btn-table-action btn-open-constancia" data-id="<%= v.id_vuelo %>" title="Generar Constancia Oficial">
+                              <i class="bi bi-file-earmark-text"></i><span>Generar Constancia</span>
+                            </button>
+                          </div>
+                        </td>
                       </tr>
                     <% }) %>
                   </tbody>
                 </table>
               </div>
+              <div id="portal-empty-filter" class="empty-state d-none">
+                <i class="bi bi-search"></i>
+                No hay vuelos que coincidan con los filtros aplicados.
+              </div>
             <% } else { %>
               <div class="empty-state">
-                <i class="bi bi-cloud-sun"></i>
-                No tienes vuelos asignados por ahora. ¡Cielos despejados!
+                <i class="bi bi-calendar2-check"></i>
+                No tienes vuelos asignados en este momento.
               </div>
             <% } %>
           </section>
@@ -127,6 +241,319 @@
     </main>
   </div>
 
+  <!-- ==================== MODAL CONSTANCIA OFICIAL DE VUELO ==================== -->
+  <div class="modal fade modal-corporate" id="constanciaModal" tabindex="-1" aria-labelledby="constanciaModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header no-print">
+          <div>
+            <span class="card-eyebrow mb-1">Documento Oficial de Operación</span>
+            <h3 class="modal-title mt-1" id="constanciaModalTitle">Constancia de Vuelo</h3>
+          </div>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+
+        <div class="modal-body">
+          <div class="certificate-sheet" id="constancia-printable">
+            <div class="certificate-header">
+              <div>
+                <div class="brand brand-dark mb-1">
+                  <span class="brand-mark"><i class="bi bi-airplane-fill"></i></span>
+                  <span>Aero<em>Gestión</em></span>
+                </div>
+                <div class="fw-bold text-uppercase small" style="color: var(--corporate-navy);">
+                  Constancia Oficial de Operación y Registro de Vuelo
+                </div>
+                <div class="small text-muted-aero">Sistema de Gestión de Operaciones Aéreas</div>
+              </div>
+
+              <div class="certificate-code-box">
+                <div class="small text-muted-aero text-uppercase fw-semibold" style="font-size: 0.7rem;">Código de Verificación</div>
+                <div class="fw-bold text-sky" id="cert-verificacion">—</div>
+                <div class="small text-muted-aero mt-1">Emitido: <span id="cert-fecha-emision">—</span></div>
+              </div>
+            </div>
+
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+              <div>
+                <div class="small text-muted-aero text-uppercase fw-semibold">Código de Vuelo</div>
+                <div class="h4 fw-bold text-sky mb-0" id="cert-codigo-vuelo">—</div>
+              </div>
+              <div class="text-center">
+                <div class="small text-muted-aero text-uppercase fw-semibold">Ruta Aérea (IATA)</div>
+                <div class="h5 fw-bold mb-0" id="cert-ruta">—</div>
+                <div class="small text-muted-aero" id="cert-ciudades">—</div>
+              </div>
+              <div class="text-end">
+                <div class="small text-muted-aero text-uppercase fw-semibold">Estado Oficial</div>
+                <div id="cert-estado-wrap" class="mt-1"></div>
+              </div>
+            </div>
+
+            <div class="certificate-grid">
+              <div>
+                <div class="small text-muted-aero text-uppercase fw-semibold">Salida</div>
+                <div class="fw-semibold" id="cert-salida">—</div>
+                <div class="small text-muted-aero" id="cert-aero-origen">—</div>
+              </div>
+              <div>
+                <div class="small text-muted-aero text-uppercase fw-semibold">Llegada</div>
+                <div class="fw-semibold" id="cert-llegada">—</div>
+                <div class="small text-muted-aero" id="cert-aero-destino">—</div>
+              </div>
+              <div>
+                <div class="small text-muted-aero text-uppercase fw-semibold">Aeronave</div>
+                <div class="fw-semibold" id="cert-avion">—</div>
+                <div class="small text-muted-aero" id="cert-modelo">—</div>
+              </div>
+              <div>
+                <div class="small text-muted-aero text-uppercase fw-semibold">Horas Acreditadas</div>
+                <div class="fw-bold text-sky fs-5" id="cert-horas">—</div>
+                <div class="small text-muted-aero" id="cert-horas-nota">—</div>
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <h4 class="h6 fw-bold border-bottom pb-2 mb-2">Tripulación Asignada al Vuelo</h4>
+              <div class="table-responsive">
+                <table class="table table-sm table-bordered align-middle mb-0" style="font-size: 0.85rem;">
+                  <thead class="table-light">
+                    <tr>
+                      <th>Nombre Completo</th>
+                      <th>Función / Rol en Vuelo</th>
+                      <th>Acreditación</th>
+                    </tr>
+                  </thead>
+                  <tbody id="cert-tripulacion-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="d-flex flex-wrap justify-content-between align-items-end pt-3 mt-3 border-top small text-muted-aero">
+              <div>
+                <strong>Titular del reporte:</strong> <%= perfil.nombres %> <%= perfil.apellidos %> (CC <%= perfil.cedula_identidad %>)<br>
+                Documento generado electrónicamente por la plataforma corporativa AeroGestión.
+              </div>
+              <div class="text-end">
+                <div class="fw-semibold text-dark">Dirección de Operaciones Aéreas</div>
+                <div>AeroGestión · Validación Digital</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer no-print">
+          <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Cerrar</button>
+          <button type="button" class="btn btn-aero" id="btn-print-constancia">
+            <i class="bi bi-printer-fill"></i>
+            <span>Imprimir / Guardar PDF</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <%- include('../partials/scripts') %>
+  <script>
+    (function () {
+      const tbody = document.getElementById('portal-flights-tbody');
+      const searchInput = document.getElementById('portal-search-flights');
+      const statusSelect = document.getElementById('portal-filter-status');
+      const visibleCount = document.getElementById('portal-visible-count');
+      const emptyFilter = document.getElementById('portal-empty-filter');
+      const constanciaModalEl = document.getElementById('constanciaModal');
+      const constanciaModal = constanciaModalEl ? new bootstrap.Modal(constanciaModalEl) : null;
+
+      function escapeHtml(str) {
+        const div = document.createElement('div');
+        div.textContent = str == null ? '' : String(str);
+        return div.innerHTML;
+      }
+
+      function applyPortalFilters() {
+        if (!tbody) return;
+        const q = (searchInput?.value || '').trim().toLowerCase();
+        const st = statusSelect?.value || '';
+        const rows = Array.from(tbody.querySelectorAll('tr[data-flight-id]'));
+        let shown = 0;
+
+        rows.forEach((row) => {
+          const text = row.textContent.toLowerCase();
+          const rowStatus = row.getAttribute('data-status') || '';
+          const visible = (!q || text.includes(q)) && (!st || rowStatus === st);
+          row.classList.toggle('d-none', !visible);
+          if (visible) shown++;
+        });
+
+        if (visibleCount) visibleCount.textContent = `${shown} vuelos`;
+        if (emptyFilter) emptyFilter.classList.toggle('d-none', shown > 0);
+      }
+
+      searchInput?.addEventListener('input', applyPortalFilters);
+      statusSelect?.addEventListener('change', applyPortalFilters);
+
+      function openConstancia(flight) {
+        if (!flight || !constanciaModal) return;
+        const statusClsMap = {
+          PROGRAMADO: 'status-info',
+          EN_VUELO: 'status-warn',
+          COMPLETADO: 'status-ok',
+          CANCELADO: 'status-bad',
+        };
+        document.getElementById('cert-verificacion').textContent = flight.codigo_verificacion || '—';
+        document.getElementById('cert-fecha-emision').textContent = new Date().toLocaleDateString('es-CO', {
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit',
+        });
+        document.getElementById('cert-codigo-vuelo').textContent = flight.codigo_vuelo;
+        document.getElementById('cert-ruta').textContent = `${flight.origen} → ${flight.destino}`;
+        document.getElementById('cert-ciudades').textContent = `${flight.ciudad_origen} a ${flight.ciudad_destino}`;
+        document.getElementById('cert-estado-wrap').innerHTML =
+          `<span class="status ${statusClsMap[flight.estado] || 'status-info'}">${escapeHtml(flight.estado.replace('_', ' '))}</span>`;
+        document.getElementById('cert-salida').textContent = `${flight.fecha_salida} · ${flight.hora_salida}`;
+        document.getElementById('cert-aero-origen').textContent = flight.aeropuerto_origen || '';
+        document.getElementById('cert-llegada').textContent = `${flight.fecha_llegada} · ${flight.hora_llegada}`;
+        document.getElementById('cert-aero-destino').textContent = flight.aeropuerto_destino || '';
+        document.getElementById('cert-avion').textContent = flight.matricula;
+        document.getElementById('cert-modelo').textContent = flight.modelo;
+        document.getElementById('cert-horas').textContent = `${flight.duracion_horas} hora${Number(flight.duracion_horas) === 1 ? '' : 's'}`;
+        document.getElementById('cert-horas-nota').textContent =
+          flight.estado === 'COMPLETADO' ? 'Horas acreditadas oficialmente' : 'Duración estimada de operación';
+
+        const crewBody = document.getElementById('cert-tripulacion-tbody');
+        const rows = [
+          `<tr>
+            <td class="fw-semibold">${escapeHtml(flight.piloto_nombres)} ${escapeHtml(flight.piloto_apellidos)}</td>
+            <td>Piloto al Mando</td>
+            <td>Licencia ${escapeHtml(flight.piloto_licencia || 'N/A')}</td>
+          </tr>`,
+        ];
+
+        (flight.tripulacion || []).forEach((t) => {
+          rows.push(
+            `<tr>
+              <td>${escapeHtml(t.nombres)} ${escapeHtml(t.apellidos)}</td>
+              <td>${escapeHtml(t.rol_en_vuelo)} (${escapeHtml(t.rango)})</td>
+              <td>Cert. Médico ${escapeHtml(t.certificado_medico || 'N/A')}</td>
+            </tr>`
+          );
+        });
+
+        crewBody.innerHTML = rows.join('');
+        constanciaModal.show();
+      }
+
+      document.getElementById('btn-print-constancia')?.addEventListener('click', () => {
+        document.body.classList.add('printing-certificate');
+        window.print();
+        setTimeout(() => document.body.classList.remove('printing-certificate'), 300);
+      });
+
+      window.addEventListener('afterprint', () => {
+        document.body.classList.remove('printing-certificate');
+      });
+
+      tbody?.addEventListener('click', (e) => {
+        const constBtn = e.target.closest('.btn-open-constancia');
+        if (constBtn) {
+          const row = constBtn.closest('tr[data-flight-id]');
+          if (row) openConstancia(JSON.parse(row.getAttribute('data-flight')));
+          return;
+        }
+
+        const startBtn = e.target.closest('.btn-start-flight');
+        if (startBtn) {
+          const row = startBtn.closest('tr[data-flight-id]');
+          const flight = JSON.parse(row.getAttribute('data-flight'));
+          window.AeroSwal.fire({
+            icon: 'question',
+            title: `¿Iniciar vuelo ${flight.codigo_vuelo}?`,
+            text: `Ruta ${flight.origen} → ${flight.destino}. El vuelo pasará a estado EN VUELO.`,
+            showCancelButton: true,
+            confirmButtonText: 'Sí, iniciar vuelo',
+            cancelButtonText: 'Cancelar',
+          }).then(async (resSwal) => {
+            if (!resSwal.isConfirmed) return;
+            try {
+              const res = await fetch(`/piloto/vuelos/${flight.id_vuelo}/iniciar`, {
+                method: 'POST',
+                headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+              });
+              const data = await res.json();
+              if (!res.ok || !data.ok) {
+                return window.notify({ icon: 'error', title: data.title || 'Error', text: data.message });
+              }
+              flight.estado = 'EN_VUELO';
+              row.setAttribute('data-status', 'EN_VUELO');
+              row.setAttribute('data-flight', JSON.stringify(flight));
+              const badge = row.querySelector('.flight-status-badge');
+              if (badge) {
+                badge.className = 'status status-warn flight-status-badge';
+                badge.textContent = 'EN VUELO';
+              }
+              startBtn.remove();
+              window.notify({ icon: 'success', title: data.title, text: data.message, toast: true });
+            } catch (err) {
+              window.notify({ icon: 'error', title: 'Error de conexión', text: 'No se pudo actualizar el vuelo.' });
+            }
+          });
+          return;
+        }
+
+        const finishBtn = e.target.closest('.btn-finish-flight');
+        if (finishBtn) {
+          const row = finishBtn.closest('tr[data-flight-id]');
+          const flight = JSON.parse(row.getAttribute('data-flight'));
+          window.AeroSwal.fire({
+            icon: 'question',
+            title: `¿Finalizar y reportar vuelo ${flight.codigo_vuelo}?`,
+            text: `Al confirmar, el vuelo cambiará a COMPLETADO y se sumarán ${flight.duracion_horas} hora(s) a tu registro de piloto.`,
+            showCancelButton: true,
+            confirmButtonText: 'Finalizar y acreditar horas',
+            cancelButtonText: 'Cancelar',
+          }).then(async (resSwal) => {
+            if (!resSwal.isConfirmed) return;
+            try {
+              const res = await fetch(`/piloto/vuelos/${flight.id_vuelo}/finalizar`, {
+                method: 'POST',
+                headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+              });
+              const data = await res.json();
+              if (!res.ok || !data.ok) {
+                return window.notify({ icon: 'error', title: data.title || 'Error', text: data.message });
+              }
+              flight.estado = 'COMPLETADO';
+              row.setAttribute('data-status', 'COMPLETADO');
+              row.setAttribute('data-flight', JSON.stringify(flight));
+              const badge = row.querySelector('.flight-status-badge');
+              if (badge) {
+                badge.className = 'status status-ok flight-status-badge';
+                badge.textContent = 'COMPLETADO';
+              }
+              row.querySelector('.btn-start-flight')?.remove();
+              finishBtn.remove();
+
+              if (data.horas_vuelo_total !== undefined) {
+                const formatted = Number(data.horas_vuelo_total).toLocaleString('es-CO');
+                const c1 = document.getElementById('portal-horas-card');
+                const c2 = document.getElementById('portal-horas-stat');
+                if (c1) c1.textContent = `${formatted} h`;
+                if (c2) c2.textContent = formatted;
+              }
+              const compEl = document.getElementById('portal-completados-stat');
+              if (compEl) compEl.textContent = String(Number(compEl.textContent || 0) + 1);
+
+              window.notify({ icon: 'success', title: data.title, text: data.message });
+            } catch (err) {
+              window.notify({ icon: 'error', title: 'Error de conexión', text: 'No se pudo reportar el cierre del vuelo.' });
+            }
+          });
+        }
+      });
+    })();
+  </script>
 </body>
 </html>

@@ -7,6 +7,14 @@ const session = require('express-session');
 const flashMiddleware = require('./middlewares/flashMiddleware');
 const authRoutes = require('./routes/authRoutes');
 const panelRoutes = require('./routes/panelRoutes');
+const userRoutes = require('./routes/userRoutes');
+const personaRoutes = require('./routes/personaRoutes');
+const roleRoutes = require('./routes/roleRoutes');
+const baseRoutes = require('./routes/baseRoutes');
+const avionRoutes = require('./routes/avionRoutes');
+const crewRoutes = require('./routes/crewRoutes');
+const flightRoutes = require('./routes/flightRoutes');
+const reportRoutes = require('./routes/reportRoutes');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -43,9 +51,24 @@ app.use(flashMiddleware);
 // --- Rutas ---
 app.use('/', authRoutes);
 app.use('/', panelRoutes);
+app.use('/', userRoutes);
+app.use('/', personaRoutes);
+app.use('/', roleRoutes);
+app.use('/', baseRoutes);
+app.use('/', avionRoutes);
+app.use('/', crewRoutes);
+app.use('/', flightRoutes);
+app.use('/', reportRoutes);
 
 // --- 404 ---
 app.use((req, res) => {
+  if (req.originalUrl.startsWith('/api/')) {
+    return res.status(404).json({
+      ok: false,
+      title: 'Ruta no encontrada',
+      message: 'El recurso solicitado no existe.',
+    });
+  }
   res.status(404).render('errors/error', {
     title: 'Página no encontrada',
     code: 404,
@@ -57,6 +80,13 @@ app.use((req, res) => {
 // eslint-disable-next-line no-unused-vars
 app.use((err, req, res, next) => {
   console.error('[ERROR]', err);
+  if (req.originalUrl.startsWith('/api/')) {
+    return res.status(500).json({
+      ok: false,
+      title: 'Error interno',
+      message: 'Ocurrió un error inesperado al procesar la solicitud.',
+    });
+  }
   res.status(500).render('errors/error', {
     title: 'Error interno',
     code: 500,

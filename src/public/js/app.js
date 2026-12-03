@@ -7,10 +7,10 @@
 (function () {
   const AeroSwal = Swal.mixin({
     customClass: { popup: 'aero-swal' },
-    confirmButtonColor: 'hsl(192, 85%, 48%)',
-    cancelButtonColor: 'hsl(216, 38%, 22%)',
-    background: 'hsl(218, 45%, 14%)',
-    color: 'hsl(210, 40%, 96%)',
+    confirmButtonColor: '#0284c7',
+    cancelButtonColor: '#64748b',
+    background: '#ffffff',
+    color: '#1e293b',
     iconColor: undefined,
   });
   window.AeroSwal = AeroSwal;

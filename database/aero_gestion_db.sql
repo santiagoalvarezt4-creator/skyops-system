@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Servidor: 127.0.0.1
--- Tiempo de generación: 13-11-2026 a las 23:03:00
+-- Tiempo de generación: 03-12-2026 a las 02:37:25
 -- Versión del servidor: 10.4.32-MariaDB
 -- Versión de PHP: 8.2.12
 
@@ -33,6 +33,28 @@ CREATE TABLE `asignacion_tripulacion` (
   `rol_en_vuelo` varchar(50) NOT NULL DEFAULT 'Sobrecargo'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
+--
+-- Volcado de datos para la tabla `asignacion_tripulacion`
+--
+
+INSERT INTO `asignacion_tripulacion` (`id_vuelo`, `id_tripulante`, `rol_en_vuelo`) VALUES
+(101, 10, 'Jefe de Cabina'),
+(101, 11, 'Sobrecargo'),
+(102, 10, 'Jefe de Cabina'),
+(102, 13, 'Auxiliar de Vuelo'),
+(103, 10, 'Jefe de Cabina'),
+(103, 11, 'Sobrecargo'),
+(104, 10, 'Jefe de Cabina'),
+(104, 13, 'Auxiliar de Vuelo'),
+(105, 11, 'Sobrecargo'),
+(105, 13, 'Auxiliar de Vuelo'),
+(106, 10, 'Jefe de Cabina'),
+(107, 11, 'Sobrecargo'),
+(108, 10, 'Jefe de Cabina'),
+(108, 13, 'Auxiliar de Vuelo'),
+(109, 11, 'Sobrecargo'),
+(110, 10, 'Jefe de Cabina');
+
 -- --------------------------------------------------------
 
 --
@@ -54,7 +76,8 @@ CREATE TABLE `aviones` (
 
 INSERT INTO `aviones` (`id_avion`, `matricula`, `modelo`, `capacidad_asientos`, `id_base_asignada`, `estado`) VALUES
 (1, 'HK-5340', 'Boeing 737-800', 189, 1, 'OPERATIVO'),
-(2, 'HK-4982', 'Airbus A320neo', 180, 5, 'OPERATIVO');
+(2, 'HK-4982', 'Airbus A320neo', 180, 5, 'OPERATIVO'),
+(4, 'HK-5510', 'Airbus A321neo', 220, 2, 'OPERATIVO');
 
 -- --------------------------------------------------------
 
@@ -102,7 +125,11 @@ CREATE TABLE `personas` (
 INSERT INTO `personas` (`id_persona`, `cedula_identidad`, `nombres`, `apellidos`, `telefono`, `direccion`, `id_base_regreso`) VALUES
 (1, '100100100', 'Santiago', 'Administrador', '3001234567', 'Calle 26 # 103-09', 1),
 (2, '200200200', 'Carlos', 'Piloto Gómez', '3109876543', 'Av. El Dorado # 80', 1),
-(7, '1023242354', 'Santiago', 'Alvarez Torres', '3214308446', 'Dg 3 # 6-50', 1);
+(7, '1023242354', 'Santiago', 'Alvarez Torres', '3214308446', 'Dg 3 # 6-50', 1),
+(10, '300300301', 'Laura', 'Martínez Rojas', '3154001001', 'Cra. 15 # 93-40, Bogotá', 1),
+(11, '300300302', 'Mateo', 'Ríos Castro', '3164001002', 'Calle 10 # 42-18, Medellín', 2),
+(12, '200200202', 'Andrés', 'Valderrama Silva', '3174001003', 'Av. Poblado # 5-30, Medellín', 2),
+(13, '300300303', 'Sofía', 'Herrera Mendoza', '3184001004', 'Av. Sexta # 24-12, Cali', 3);
 
 -- --------------------------------------------------------
 
@@ -121,7 +148,8 @@ CREATE TABLE `pilotos` (
 --
 
 INSERT INTO `pilotos` (`id_persona`, `licencia_numero`, `horas_vuelo`) VALUES
-(2, 'ATPL-98234', 3200);
+(2, 'ATPL-98234', 3200),
+(12, 'ATPL-77412', 2450);
 
 -- --------------------------------------------------------
 
@@ -156,6 +184,15 @@ CREATE TABLE `tripulantes` (
   `certificado_medico` varchar(50) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
+--
+-- Volcado de datos para la tabla `tripulantes`
+--
+
+INSERT INTO `tripulantes` (`id_persona`, `rango`, `certificado_medico`) VALUES
+(10, 'Jefe de Cabina', 'CM-2026-101'),
+(11, 'Sobrecargo', 'CM-2026-102'),
+(13, 'Auxiliar de Vuelo', 'CM-2026-103');
+
 -- --------------------------------------------------------
 
 --
@@ -179,9 +216,13 @@ CREATE TABLE `usuarios` (
 --
 
 INSERT INTO `usuarios` (`id_usuario`, `id_persona`, `email`, `password_hash`, `id_rol`, `token_recuperacion`, `expiracion_token`, `estado`, `created_at`) VALUES
-(1, 1, 'admin@skyops.com', '$2b$10$riL03fgcS7M5wJ/Qos6RKOcshWjLJW0CJ46PcgVjmKTtYXEdrLMt2', 1, NULL, NULL, 'ACTIVO', '2026-10-22 15:09:29'),
-(2, 2, 'piloto@skyops.com', '$2b$10$riL03fgcS7M5wJ/Qos6RKOcshWjLJW0CJ46PcgVjmKTtYXEdrLMt2', 2, NULL, NULL, 'ACTIVO', '2026-10-22 15:09:29'),
-(7, 7, 'santiagoalvarezt4@gmail.com', '$2b$10$5vyFHImTCdfk3XEMEYfa/.TloR8wwCrd7fv1X8s17moi4IhBvurZe', 2, '75a1e33d0cb0d53f1485b2b8709544df9fe823e30ef825c25b0f9fbff843a67f', '2026-11-13 16:11:13', 'ACTIVO', '2026-11-13 20:04:40');
+(1, 1, 'admin@skyops.com', '$2b$10$boJmciMQLy.82tXYICHvjuOgQ.HSalgBlUpQzvUGfD5RhhoGY6oH2', 1, NULL, NULL, 'ACTIVO', '2026-10-22 15:09:29'),
+(2, 2, 'piloto@skyops.com', '$2b$10$boJmciMQLy.82tXYICHvjuOgQ.HSalgBlUpQzvUGfD5RhhoGY6oH2', 2, NULL, NULL, 'ACTIVO', '2026-10-22 15:09:29'),
+(7, 7, 'santiagoalvarezt4@gmail.com', '$2b$10$5vyFHImTCdfk3XEMEYfa/.TloR8wwCrd7fv1X8s17moi4IhBvurZe', 2, '75a1e33d0cb0d53f1485b2b8709544df9fe823e30ef825c25b0f9fbff843a67f', '2026-11-13 16:11:13', 'ACTIVO', '2026-11-13 20:04:40'),
+(10, 10, 'tripulante1@skyops.com', '$2b$10$riL03fgcS7M5wJ/Qos6RKOcshWjLJW0CJ46PcgVjmKTtYXEdrLMt2', 3, NULL, NULL, 'ACTIVO', '2026-12-02 19:46:14'),
+(11, 11, 'tripulante2@skyops.com', '$2b$10$riL03fgcS7M5wJ/Qos6RKOcshWjLJW0CJ46PcgVjmKTtYXEdrLMt2', 3, NULL, NULL, 'ACTIVO', '2026-12-02 19:46:14'),
+(12, 12, 'piloto2@skyops.com', '$2b$10$riL03fgcS7M5wJ/Qos6RKOcshWjLJW0CJ46PcgVjmKTtYXEdrLMt2', 2, NULL, NULL, 'ACTIVO', '2026-12-02 19:46:14'),
+(13, 13, 'tripulante3@skyops.com', '$2b$10$riL03fgcS7M5wJ/Qos6RKOcshWjLJW0CJ46PcgVjmKTtYXEdrLMt2', 3, NULL, NULL, 'ACTIVO', '2026-12-02 19:46:14');
 
 -- --------------------------------------------------------
 
@@ -202,6 +243,23 @@ CREATE TABLE `vuelos` (
   `id_piloto` int(11) NOT NULL,
   `estado` enum('PROGRAMADO','EN_VUELO','COMPLETADO','CANCELADO') DEFAULT 'PROGRAMADO'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Volcado de datos para la tabla `vuelos`
+--
+
+INSERT INTO `vuelos` (`id_vuelo`, `codigo_vuelo`, `id_origen`, `id_destino`, `fecha_salida`, `hora_salida`, `fecha_llegada`, `hora_llegada`, `id_avion`, `id_piloto`, `estado`) VALUES
+(101, 'AG-101', 1, 2, '2026-12-01', '07:00:00', '2026-12-01', '08:15:00', 1, 2, 'COMPLETADO'),
+(102, 'AG-102', 2, 5, '2026-11-29', '10:30:00', '2026-11-29', '12:00:00', 2, 12, 'COMPLETADO'),
+(103, 'AG-103', 1, 5, '2026-12-02', '09:00:00', '2026-12-02', '10:40:00', 1, 2, 'EN_VUELO'),
+(104, 'AG-104', 2, 1, '2026-12-03', '14:00:00', '2026-12-03', '15:10:00', 4, 2, 'PROGRAMADO'),
+(105, 'AG-105', 3, 1, '2026-12-04', '16:15:00', '2026-12-04', '17:30:00', 2, 12, 'CANCELADO'),
+(106, 'AG-201', 1, 3, '2026-11-23', '06:30:00', '2026-11-23', '07:45:00', 1, 2, 'COMPLETADO'),
+(107, 'AG-202', 5, 1, '2026-11-20', '13:00:00', '2026-11-20', '14:40:00', 2, 12, 'COMPLETADO'),
+(108, 'AG-203', 1, 2, '2026-11-18', '18:00:00', '2026-11-18', '19:15:00', 4, 2, 'COMPLETADO'),
+(109, 'AG-301', 1, 5, '2026-11-11', '08:00:00', '2026-11-11', '09:45:00', 1, 12, 'COMPLETADO'),
+(110, 'AG-302', 3, 2, '2026-11-06', '11:20:00', '2026-11-06', '12:30:00', 4, 2, 'COMPLETADO'),
+(111, 'AG-106', 1, 5, '2026-12-03', '19:00:00', '2026-12-03', '20:00:00', 4, 12, 'PROGRAMADO');
 
 --
 -- Índices para tablas volcadas
@@ -284,7 +342,7 @@ ALTER TABLE `vuelos`
 -- AUTO_INCREMENT de la tabla `aviones`
 --
 ALTER TABLE `aviones`
-  MODIFY `id_avion` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
+  MODIFY `id_avion` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
 
 --
 -- AUTO_INCREMENT de la tabla `bases`
@@ -296,7 +354,7 @@ ALTER TABLE `bases`
 -- AUTO_INCREMENT de la tabla `personas`
 --
 ALTER TABLE `personas`
-  MODIFY `id_persona` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=10;
+  MODIFY `id_persona` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=14;
 
 --
 -- AUTO_INCREMENT de la tabla `roles`
@@ -308,13 +366,13 @@ ALTER TABLE `roles`
 -- AUTO_INCREMENT de la tabla `usuarios`
 --
 ALTER TABLE `usuarios`
-  MODIFY `id_usuario` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=10;
+  MODIFY `id_usuario` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=14;
 
 --
 -- AUTO_INCREMENT de la tabla `vuelos`
 --
 ALTER TABLE `vuelos`
-  MODIFY `id_vuelo` int(11) NOT NULL AUTO_INCREMENT;
+  MODIFY `id_vuelo` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=112;
 
 --
 -- Restricciones para tablas volcadas

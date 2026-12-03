@@ -1,24 +1,26 @@
-<%- include('../partials/head', { description: 'Crea tu cuenta en AeroGestión y únete a la plataforma de gestión de operaciones aéreas.' }) %>
+<%- include('../partials/head', { description: 'Registro de personal en AeroGestión — Sistema de Gestión de Operaciones Aéreas.' }) %>
 <body>
   <div class="auth-shell">
     <%- include('../partials/auth-hero') %>
 
     <main class="auth-main">
-      <section class="glass-card wide" aria-labelledby="register-title">
-        <a href="/login" class="brand d-lg-none mb-4">
-          <span class="brand-mark"><i class="bi bi-airplane-fill"></i></span>
-          <span>Aero<em>Gestión</em></span>
-        </a>
+      <section class="auth-card wide" aria-labelledby="register-title">
+        <div class="mb-3">
+          <a href="/login" class="brand brand-dark">
+            <span class="brand-mark"><i class="bi bi-airplane-fill"></i></span>
+            <span>Aero<em>Gestión</em></span>
+          </a>
+        </div>
 
-        <span class="card-eyebrow"><span class="dot"></span> Registro de personal</span>
-        <h1 id="register-title" class="card-title">Únete a la tripulación</h1>
-        <p class="card-subtitle">Completa tus datos para generar tu credencial de acceso.</p>
+        <span class="card-eyebrow">Gestión de Personal y Flota</span>
+        <h1 id="register-title" class="card-title">Crear Cuenta Institucional</h1>
+        <p class="card-subtitle">Completa tu información personal y operativa para registrarte en la plataforma.</p>
 
         <form id="register-form" action="/register" method="POST" data-validate novalidate>
-          <div class="section-label"><i class="bi bi-person-vcard"></i> Datos personales</div>
+          <div class="section-label"><i class="bi bi-person-vcard"></i> Datos Personales</div>
           <div class="row g-3 mb-4">
             <div class="col-md-6 field">
-              <label for="cedula" class="form-label">Cédula</label>
+              <label for="cedula" class="form-label">Cédula de Identidad</label>
               <div class="input-aero">
                 <i class="bi bi-credit-card-2-front lead"></i>
                 <input type="text" inputmode="numeric" class="form-control" id="cedula" name="cedula"
@@ -27,7 +29,7 @@
               </div>
             </div>
             <div class="col-md-6 field">
-              <label for="telefono" class="form-label">Teléfono</label>
+              <label for="telefono" class="form-label">Teléfono de Contacto</label>
               <div class="input-aero">
                 <i class="bi bi-telephone lead"></i>
                 <input type="tel" inputmode="numeric" class="form-control" id="telefono" name="telefono"
@@ -54,7 +56,7 @@
               </div>
             </div>
             <div class="col-md-7 field">
-              <label for="direccion" class="form-label">Dirección</label>
+              <label for="direccion" class="form-label">Dirección de Residencia</label>
               <div class="input-aero">
                 <i class="bi bi-geo-alt lead"></i>
                 <input type="text" class="form-control" id="direccion" name="direccion" value="<%= old.direccion || '' %>"
@@ -63,14 +65,14 @@
               </div>
             </div>
             <div class="col-md-5 field">
-              <label for="id_base" class="form-label">Base de operaciones</label>
+              <label for="id_base" class="form-label">Base de Operaciones</label>
               <div class="input-aero">
                 <i class="bi bi-buildings lead"></i>
                 <select class="form-select" id="id_base" name="id_base" required data-label="Base de operaciones">
-                  <option value="">Selecciona...</option>
+                  <option value="">Selecciona una base...</option>
                   <% bases.forEach(b => { %>
                     <option value="<%= b.id_base %>" <%= String(old.id_base) === String(b.id_base) ? 'selected' : '' %>>
-                      <%= b.codigo_iata %> · <%= b.nombre_ciudad %>
+                      <%= b.codigo_iata %> — <%= b.nombre_ciudad %>
                     </option>
                   <% }) %>
                 </select>
@@ -78,14 +80,14 @@
             </div>
           </div>
 
-          <div class="section-label"><i class="bi bi-shield-lock"></i> Credenciales de acceso</div>
+          <div class="section-label"><i class="bi bi-shield-lock"></i> Credenciales de Acceso</div>
           <div class="row g-3 mb-4">
             <div class="col-12 field">
-              <label for="email" class="form-label">Correo electrónico</label>
+              <label for="email" class="form-label">Correo Electrónico</label>
               <div class="input-aero">
                 <i class="bi bi-envelope lead"></i>
                 <input type="email" class="form-control" id="email" name="email" value="<%= old.email || '' %>"
-                       placeholder="nombre@aerolinea.com" maxlength="150" autocomplete="email" required
+                       placeholder="nombre@aerogestion.com" maxlength="150" autocomplete="email" required
                        data-rule="email" data-label="Correo electrónico">
               </div>
             </div>
@@ -93,7 +95,7 @@
               <label for="password" class="form-label">Contraseña</label>
               <div class="input-aero">
                 <i class="bi bi-lock lead"></i>
-                <input type="password" class="form-control pe-5" id="password" name="password" placeholder="Mín. 8, letras y números"
+                <input type="password" class="form-control pe-5" id="password" name="password" placeholder="Mínimo 8 caracteres, letras y números"
                        autocomplete="new-password" maxlength="72" required data-rule="password" data-label="Contraseña"
                        data-meter="#password-meter">
                 <button type="button" class="toggle-password" data-toggle-password="#password" aria-label="Mostrar contraseña">
@@ -103,7 +105,7 @@
               <div class="password-meter" id="password-meter"><span></span></div>
             </div>
             <div class="col-md-6 field">
-              <label for="confirm_password" class="form-label">Confirmar contraseña</label>
+              <label for="confirm_password" class="form-label">Confirmar Contraseña</label>
               <div class="input-aero">
                 <i class="bi bi-lock-fill lead"></i>
                 <input type="password" class="form-control pe-5" id="confirm_password" name="confirm_password"
@@ -117,12 +119,12 @@
           </div>
 
           <button type="submit" id="btn-register" class="btn btn-aero w-100">
-            <i class="bi bi-person-check me-2"></i>Crear cuenta
+            <i class="bi bi-person-check"></i>Completar Registro
           </button>
         </form>
 
         <p class="text-center text-soft mt-4 mb-0 small">
-          ¿Ya tienes cuenta? <a href="/login" id="link-login" class="fw-semibold">Inicia sesión</a>
+          ¿Ya tienes una cuenta registrada? <a href="/login" id="link-login" class="fw-semibold">Iniciar Sesión</a>
         </p>
       </section>
     </main>

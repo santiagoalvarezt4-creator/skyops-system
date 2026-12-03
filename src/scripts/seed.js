@@ -1,19 +1,18 @@
 /**
- * Seed de usuarios base de AeroGestión.
+ * Seed integral de datos iniciales para AeroGestión (Entrega Final).
  * Uso: npm run seed   (o: node src/scripts/seed.js)
  *
- * Es idempotente: se puede ejecutar varias veces sin duplicar registros.
- *  - Si la persona ya existe (por cédula) conserva sus datos personales.
- *  - El usuario se crea o se actualiza con la contraseña y el rol indicados.
- *  - El piloto se crea en la tabla `pilotos` si aún no existe.
+ * Es idempotente: se puede ejecutar varias veces sin borrar ni duplicar registros.
  */
+const fs = require('fs');
+const path = require('path');
 const bcrypt = require('bcryptjs');
 const pool = require('../config/database');
 
 const SALT_ROUNDS = 10;
 const PASSWORD = 'Admin123*';
 
-const SEED = [
+const SEED_USERS = [
   {
     persona: {
       cedula_identidad: '100100100',
@@ -29,10 +28,10 @@ const SEED = [
     persona: {
       cedula_identidad: '200200200',
       nombres: 'Carlos',
-      apellidos: 'Piloto',
+      apellidos: 'Piloto Gómez',
       telefono: '3002002000',
       direccion: 'Cra. 43A # 1-50',
-      base_iata: 'MDE',
+      base_iata: 'BOG',
     },
     usuario: { email: 'piloto@skyops.com', rol: 'PILOTO' },
     piloto: { licencia_numero: 'ATPL-98234', horas_vuelo: 3200 },
@@ -46,7 +45,6 @@ async function seedEntry(conn, { persona, usuario, piloto }, passwordHash) {
   const [[rol]] = await conn.query('SELECT id_rol FROM roles WHERE nombre = ?', [usuario.rol]);
   if (!rol) throw new Error(`No existe el rol ${usuario.rol}`);
 
-  // Persona: inserta o reutiliza la existente (LAST_INSERT_ID devuelve su id en ambos casos)
   const [p] = await conn.query(
     `INSERT INTO personas (cedula_identidad, nombres, apellidos, telefono, direccion, id_base_regreso)
      VALUES (?, ?, ?, ?, ?, ?)
@@ -55,21 +53,17 @@ async function seedEntry(conn, { persona, usuario, piloto }, passwordHash) {
   );
   const idPersona = p.insertId;
 
-  // Usuario: inserta o actualiza contraseña, rol y estado
   await conn.query(
     `INSERT INTO usuarios (id_persona, email, password_hash, id_rol, estado)
      VALUES (?, ?, ?, ?, 'ACTIVO')
      ON DUPLICATE KEY UPDATE
        password_hash = VALUES(password_hash),
        id_rol = VALUES(id_rol),
-       estado = 'ACTIVO',
-       token_recuperacion = NULL,
-       expiracion_token = NULL`,
+       estado = 'ACTIVO'`,
     [idPersona, usuario.email, passwordHash, rol.id_rol]
   );
 
   if (piloto) {
-    // Conserva licencia y horas si el piloto ya existe
     await conn.query(
       `INSERT INTO pilotos (id_persona, licencia_numero, horas_vuelo)
        VALUES (?, ?, ?)
@@ -77,21 +71,36 @@ async function seedEntry(conn, { persona, usuario, piloto }, passwordHash) {
       [idPersona, piloto.licencia_numero, piloto.horas_vuelo]
     );
   }
-
   console.log(`  ✔ ${usuario.rol.padEnd(13)} ${usuario.email} (id_persona ${idPersona})`);
+}
+
+async function runSqlSeed(conn) {
+  const sqlPath = path.resolve(__dirname, '../../database/seed_entrega_final.sql');
+  if (!fs.existsSync(sqlPath)) return;
+  const rawSql = fs.readFileSync(sqlPath, 'utf8');
+  const statements = rawSql
+    .split(/;\s*(?:\r?\n|$)/)
+    .map((s) => s.replace(/--.*$/gm, '').trim())
+    .filter((s) => s.length > 0 && !/^USE\s+/i.test(s));
+
+  for (const stmt of statements) {
+    await conn.query(stmt);
+  }
+  console.log('  ✔ database/seed_entrega_final.sql ejecutado con INSERT IGNORE.');
 }
 
 (async () => {
   const conn = await pool.getConnection();
   try {
-    console.log('Sembrando usuarios base...');
+    console.log('Sembrando datos base y entrega final de AeroGestión...');
     const passwordHash = await bcrypt.hash(PASSWORD, SALT_ROUNDS);
 
     await conn.beginTransaction();
-    for (const entry of SEED) await seedEntry(conn, entry, passwordHash);
+    for (const entry of SEED_USERS) await seedEntry(conn, entry, passwordHash);
+    await runSqlSeed(conn);
     await conn.commit();
 
-    console.log('Seed completado.');
+    console.log('Seed completado exitosamente.');
   } catch (err) {
     await conn.rollback();
     console.error('✖ Error en el seed:', err.message);

@@ -1,0 +1,176 @@
+<%- include('../partials/head', { description: 'Módulo de Reportes e Informes Parametrizables — AeroGestión.' }) %>
+<body>
+  <div class="app-shell">
+    <%- include('../partials/navbar', { activePage: 'reportes' }) %>
+
+    <div class="subnav-corporate no-print">
+      <div class="container d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <div class="d-flex align-items-center gap-2">
+          <a href="/admin/dashboard" class="subnav-link">
+            <i class="bi bi-arrow-left"></i>
+            <span>Volver al Panel de Control</span>
+          </a>
+          <span class="subnav-link active">
+            <i class="bi bi-file-earmark-bar-graph-fill"></i>
+            <span>Reportes e Informes Parametrizables</span>
+          </span>
+        </div>
+        <div class="text-muted-aero small">
+          Sistema de Gestión de Operaciones Aéreas
+        </div>
+      </div>
+    </div>
+
+    <main class="container py-4 flex-grow-1">
+      <!-- ==================== CABECERA Y FILTROS (NO PRINT) ==================== -->
+      <header class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4 no-print">
+        <div>
+          <span class="card-eyebrow">Inteligencia Operativa</span>
+          <h1 class="h3 fw-bold mt-2 mb-1">Reportes e Informes Ejecutivos</h1>
+          <p class="text-soft mb-0">Combine filtros por periodo, fechas, personal, base operativa y rankings Top 10 para emitir informes institucionales.</p>
+        </div>
+        <div class="d-flex gap-2">
+          <button type="button" class="btn btn-ghost" id="btn-reset-report">
+            <i class="bi bi-arrow-counterclockwise"></i>
+            <span>Limpiar Filtros</span>
+          </button>
+          <button type="button" class="btn btn-aero" id="btn-print-report">
+            <i class="bi bi-printer-fill"></i>
+            <span>Imprimir / Exportar Informe PDF</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Panel de Parámetros -->
+      <section class="panel mb-4 no-print" aria-label="Parámetros del Informe">
+        <form id="report-filters-form">
+          <div class="row g-3">
+            <div class="col-md-6 col-lg-4">
+              <label for="rep_tipo" class="form-label">Tipo de Informe / Ranking</label>
+              <select id="rep_tipo" name="tipo" class="form-select">
+                <option value="general">Informe General de Operaciones y Vuelos</option>
+                <option value="top_pilotos">Top 10 Pilotos con Mayor Acumulado de Horas de Vuelo</option>
+                <option value="top_aviones">Top 10 Aeronaves con Mayor Actividad Operativa</option>
+                <option value="top_rutas">Top 10 Rutas Aéreas Más Frecuentes</option>
+              </select>
+            </div>
+
+            <div class="col-md-6 col-lg-3">
+              <label for="rep_periodo" class="form-label">Periodo Predefinido</label>
+              <select id="rep_periodo" name="periodo" class="form-select">
+                <option value="todos">Todos</option>
+                <option value="semanal">Semanal (últimos 7 días)</option>
+                <option value="quincenal">Quincenal (últimos 15 días)</option>
+                <option value="mensual">Mensual (últimos 30 días)</option>
+                <option value="personalizado">Rango personalizado</option>
+              </select>
+            </div>
+
+            <div class="col-md-6 col-lg-2">
+              <label for="rep_fecha_inicio" class="form-label">Fecha Inicio</label>
+              <input type="date" id="rep_fecha_inicio" name="fecha_inicio" class="form-control">
+            </div>
+
+            <div class="col-md-6 col-lg-3">
+              <label for="rep_fecha_fin" class="form-label">Fecha Fin</label>
+              <input type="date" id="rep_fecha_fin" name="fecha_fin" class="form-control">
+            </div>
+
+            <div class="col-md-6 col-lg-3">
+              <label for="rep_persona" class="form-label">Usuario / Piloto / Tripulante</label>
+              <select id="rep_persona" name="id_persona" class="form-select">
+                <option value="">Todos los colaboradores</option>
+                <% personas.forEach(p => { %>
+                  <option value="<%= p.id_persona %>">
+                    <%= p.nombres %> <%= p.apellidos %> (<%= p.es_piloto ? 'Piloto' : p.es_tripulante ? 'Tripulante' : (p.rol || 'Persona') %>)
+                  </option>
+                <% }) %>
+              </select>
+            </div>
+
+            <div class="col-md-6 col-lg-3">
+              <label for="rep_busqueda" class="form-label">Buscar por Nombre o Cédula</label>
+              <input type="search" id="rep_busqueda" name="busqueda" class="form-control" placeholder="Nombre, cédula o código vuelo...">
+            </div>
+
+            <div class="col-md-4 col-lg-2">
+              <label for="rep_base" class="form-label">Base Operativa</label>
+              <select id="rep_base" name="id_base" class="form-select">
+                <option value="">Todas las bases</option>
+                <% bases.forEach(b => { %>
+                  <option value="<%= b.id_base %>"><%= b.codigo_iata %> — <%= b.nombre_ciudad %></option>
+                <% }) %>
+              </select>
+            </div>
+
+            <div class="col-md-4 col-lg-2">
+              <label for="rep_estado" class="form-label">Estado de Vuelo</label>
+              <select id="rep_estado" name="estado" class="form-select">
+                <option value="">Todos</option>
+                <option value="PROGRAMADO">PROGRAMADO</option>
+                <option value="EN_VUELO">EN VUELO</option>
+                <option value="COMPLETADO">COMPLETADO</option>
+                <option value="CANCELADO">CANCELADO</option>
+              </select>
+            </div>
+
+            <div class="col-md-4 col-lg-2 d-flex align-items-end">
+              <button type="submit" class="btn btn-aero w-100" id="btn-generate-report">
+                <i class="bi bi-bar-chart-line-fill"></i>
+                <span>Generar Informe</span>
+              </button>
+            </div>
+          </div>
+        </form>
+      </section>
+
+      <!-- ==================== SALIDA DEL INFORME EJECUTIVO (IMPRIMIBLE) ==================== -->
+      <section class="report-sheet" id="report-output" aria-live="polite">
+        <div class="report-exec-header">
+          <div>
+            <div class="brand brand-dark mb-1">
+              <span class="brand-mark"><i class="bi bi-airplane-fill"></i></span>
+              <span>Aero<em>Gestión</em></span>
+            </div>
+            <h2 class="h4 fw-bold mb-1" id="rep-out-title">Informe General de Operaciones y Vuelos</h2>
+            <p class="text-muted-aero small mb-0" id="rep-out-subtitle">
+              Reporte Ejecutivo Institucional · Sistema de Gestión de Operaciones Aéreas
+            </p>
+          </div>
+
+          <div class="text-md-end small">
+            <div><strong>Fecha de emisión:</strong> <span id="rep-out-date">—</span></div>
+            <div><strong>Periodo aplicado:</strong> <span id="rep-out-period">Todos los periodos</span></div>
+            <div><strong>Rango / Estado:</strong> <span id="rep-out-range">Histórico · Todos</span></div>
+            <div><strong>Emitido por:</strong> <%= currentUser.nombre %> (<%= currentUser.rol %>)</div>
+          </div>
+        </div>
+
+        <!-- Tarjetas Resumen Dinámicas -->
+        <div class="row g-3 mb-4" id="rep-summary-cards"></div>
+
+        <!-- Tabla de Resultados -->
+        <div class="table-responsive">
+          <table class="table table-aero table-hover align-middle" id="rep-results-table">
+            <thead id="rep-results-thead"></thead>
+            <tbody id="rep-results-tbody"></tbody>
+          </table>
+        </div>
+
+        <div id="rep-empty-state" class="empty-state d-none">
+          <i class="bi bi-file-earmark-x"></i>
+          No se encontraron registros para los filtros seleccionados.
+        </div>
+
+        <div class="d-flex flex-wrap justify-content-between align-items-center pt-3 mt-4 border-top small text-muted-aero">
+          <span>AeroGestión · Reporte Oficial de Operaciones Aéreas</span>
+          <span id="rep-footer-count">0 registros mostrados</span>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <%- include('../partials/scripts') %>
+  <script src="/js/reportes.js"></script>
+</body>
+</html>
